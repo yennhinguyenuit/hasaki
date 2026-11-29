@@ -10,13 +10,31 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $ThemeCss = Join-Path $RepoRoot "branding\hasaki-crm-theme.css"
 $PatchFile = Join-Path $RepoRoot "patches\crm\hasaki-branding.patch"
-$AssetsDir = Join-Path $RepoRoot "branding\assets"
+$LogoFile = Join-Path $RepoRoot "branding\assets\hasaki-logo.png"
 
 if (-not (Test-Path $ThemeCss)) {
     throw "Missing theme CSS: $ThemeCss"
 }
 if (-not (Test-Path $PatchFile)) {
     throw "Missing CRM patch: $PatchFile"
+}
+if (-not (Test-Path $LogoFile)) {
+    throw "Missing Hasaki logo: $LogoFile"
+}
+$PatchText = (Get-Content -Raw $PatchFile) -replace "`r`n", "`n"
+
+# Check compatibility before changing the running CRM or site files.
+docker exec -w $BenchPath $ContainerName test -d "sites/$SiteName"
+if ($LASTEXITCODE -ne 0) { throw "CRM site not found in container: $SiteName" }
+
+$importCount = docker exec -w "$BenchPath/apps/crm" $ContainerName grep -F -x -c "import './styles/hasaki-theme.css'" frontend/src/main.js 2>&1
+$grepExitCode = $LASTEXITCODE
+if ($grepExitCode -gt 1) { throw "Could not inspect CRM frontend/src/main.js: $importCount" }
+if ([int]($importCount | Select-Object -Last 1) -gt 1) { throw "Duplicate Hasaki theme imports in CRM frontend/src/main.js." }
+$needsPatch = ($grepExitCode -eq 1)
+if ($needsPatch) {
+    $PatchText | docker exec -i -w "$BenchPath/apps/crm" $ContainerName git apply --check --whitespace=nowarn -
+    if ($LASTEXITCODE -ne 0) { throw "Branding patch is not compatible with this CRM source. No files changed." }
 }
 
 Write-Host "[1/5] Copying Hasaki theme CSS into CRM frontend..."
@@ -30,53 +48,43 @@ docker exec -u root $ContainerName chown frappe:frappe "${BenchPath}/apps/crm/fr
 if ($LASTEXITCODE -ne 0) { throw "Failed to set ownership on hasaki-theme.css." }
 
 Write-Host "[2/5] Checking main.js import patch..."
-$hasImport = docker exec -w "$BenchPath/apps/crm" $ContainerName grep -c "hasaki-theme.css" frontend/src/main.js
-if ($LASTEXITCODE -ne 0 -or $hasImport -eq "0") {
-    Get-Content -Raw $PatchFile | docker exec -i -w "$BenchPath/apps/crm" $ContainerName git apply --whitespace=nowarn -
+if ($needsPatch) {
+    $PatchText | docker exec -i -w "$BenchPath/apps/crm" $ContainerName git apply --whitespace=nowarn -
     if ($LASTEXITCODE -ne 0) { throw "Failed to apply $PatchFile cleanly." }
     Write-Host "Applied patches/crm/hasaki-branding.patch to frontend/src/main.js."
 } else {
     Write-Host "frontend/src/main.js already imports ./styles/hasaki-theme.css."
 }
 
-Write-Host "[3/5] Checking Hasaki logo asset..."
-$LogoCandidates = @("hasaki-logo.svg", "hasaki-logo.png", "hasaki-logo.jpg", "hasaki-logo.webp")
-$SelectedLogo = $null
-foreach ($name in $LogoCandidates) {
-    $candidate = Join-Path $AssetsDir $name
-    if (Test-Path $candidate) {
-        $SelectedLogo = $candidate
-        break
-    }
-}
+Write-Host "[3/5] Copying Hasaki logo asset..."
+$LogoUrl = "/files/hasaki-logo.png"
+docker cp $LogoFile "${ContainerName}:${BenchPath}/sites/${SiteName}/public/files/hasaki-logo.png"
+if ($LASTEXITCODE -ne 0) { throw "Failed to copy logo into site public/files." }
+docker exec -u root $ContainerName chown frappe:frappe "${BenchPath}/sites/${SiteName}/public/files/hasaki-logo.png"
+if ($LASTEXITCODE -ne 0) { throw "Failed to set ownership on logo file." }
 
-$LogoUrl = ""
-if ($SelectedLogo) {
-    $LogoFileName = Split-Path -Leaf $SelectedLogo
-    docker cp $SelectedLogo "${ContainerName}:${BenchPath}/sites/${SiteName}/public/files/${LogoFileName}"
-    if ($LASTEXITCODE -ne 0) { throw "Failed to copy logo into site public/files." }
-    docker exec -u root $ContainerName chown frappe:frappe "${BenchPath}/sites/${SiteName}/public/files/${LogoFileName}"
-    if ($LASTEXITCODE -ne 0) { throw "Failed to set ownership on logo file." }
-    $LogoUrl = "/files/${LogoFileName}"
-    Write-Host "Uploaded logo to $LogoUrl."
-} else {
-    Write-Host "No logo file found in $AssetsDir (expected hasaki-logo.svg or hasaki-logo.png). Keeping existing brand_logo."
-}
-
-Write-Host "[4/5] Updating FCRM Settings (brand_name and brand_logo only)..."
+Write-Host "[4/5] Backing up previous brand settings (first run only) and updating FCRM Settings..."
+$BackupPath = "${BenchPath}/sites/${SiteName}/private/hasaki_brand_backup.json"
 $PyScript = @"
-import frappe
+import json, os, frappe
 doc = frappe.get_single('FCRM Settings')
+backup_path = '$BackupPath'
+if not os.path.exists(backup_path):
+    os.makedirs(os.path.dirname(backup_path), exist_ok=True)
+    with open(backup_path, 'w', encoding='utf-8') as f:
+        json.dump({'brand_name': doc.brand_name, 'brand_logo': doc.brand_logo}, f, ensure_ascii=False)
 doc.brand_name = '$BrandName'
-if '$LogoUrl':
-    doc.brand_logo = '$LogoUrl'
+doc.brand_logo = '$LogoUrl'
 doc.save(ignore_permissions=True)
 frappe.db.commit()
-print('UPDATED_BRAND', doc.brand_name, doc.brand_logo)
+print('HASAKI_BRAND_APPLY_OK', doc.brand_name, doc.brand_logo)
 
 "@
-$PyScript | docker exec -i -w $BenchPath $ContainerName bench --site $SiteName console
-if ($LASTEXITCODE -ne 0) { throw "Failed to update FCRM Settings." }
+$consoleOutput = ($PyScript | docker exec -i -w $BenchPath $ContainerName bench --site $SiteName console 2>&1) | Out-String
+Write-Host $consoleOutput
+if ($LASTEXITCODE -ne 0 -or $consoleOutput -match "Traceback" -or $consoleOutput -notmatch "HASAKI_BRAND_APPLY_OK") {
+    throw "Failed to update FCRM Settings cleanly. Check Python console output above."
+}
 
 Write-Host "[5/5] Building CRM frontend and clearing site cache..."
 docker exec -w "$BenchPath/apps/crm/frontend" $ContainerName yarn build
