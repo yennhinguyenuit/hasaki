@@ -1,0 +1,106 @@
+/*
+ * Hasaki Brand Theme for Frappe CRM (v1.92.0 / frappe-ui)
+ * Scoped strictly to frappe-ui Button variants so inputs, tables, badges,
+ * sidebars, and destructive (theme="red") actions remain untouched.
+ */
+
+:root {
+  --hasaki-green: #326a50;
+  --hasaki-green-hover: #28563f;
+  --hasaki-green-active: #1f4533;
+  --hasaki-green-tint: #f2f8f5;
+  --hasaki-green-tint-active: #e3f0ea;
+  --hasaki-green-border: #b6d7c7;
+  --hasaki-disabled-bg: #f3f4f6;
+  --hasaki-disabled-border: #e5e7eb;
+  --hasaki-disabled-text: #9ca3af;
+}
+
+/* Primary solid buttons (Frappe UI default theme="gray" or theme="blue") */
+#app button.inline-flex.bg-surface-gray-10:not(.bg-surface-red-7),
+#app a.inline-flex.bg-surface-gray-10:not(.bg-surface-red-7),
+#app button.inline-flex.bg-surface-blue-6:not(.bg-surface-red-7),
+#app a.inline-flex.bg-surface-blue-6:not(.bg-surface-red-7) {
+  background-color: var(--hasaki-green);
+  color: #ffffff;
+}
+
+#app button.inline-flex.bg-surface-gray-10:not(.bg-surface-red-7):not(:disabled):not([aria-busy='true']):hover,
+#app a.inline-flex.bg-surface-gray-10:not(.bg-surface-red-7):hover,
+#app button.inline-flex.bg-surface-blue-6:not(.bg-surface-red-7):not(:disabled):not([aria-busy='true']):hover,
+#app a.inline-flex.bg-surface-blue-6:not(.bg-surface-red-7):hover {
+  background-color: var(--hasaki-green-hover);
+  color: #ffffff;
+}
+
+#app button.inline-flex.bg-surface-gray-10:not(.bg-surface-red-7):not(:disabled):not([aria-busy='true']):active,
+#app a.inline-flex.bg-surface-gray-10:not(.bg-surface-red-7):active,
+#app button.inline-flex.bg-surface-blue-6:not(.bg-surface-red-7):not(:disabled):not([aria-busy='true']):active,
+#app a.inline-flex.bg-surface-blue-6:not(.bg-surface-red-7):active {
+  background-color: var(--hasaki-green-active);
+  color: #ffffff;
+}
+
+/* Secondary outline buttons (theme="gray", variant="outline") */
+#app button.inline-flex.bg-surface-base.border-outline-gray-2:not(:disabled):not(.text-ink-red-7),
+#app a.inline-flex.bg-surface-base.border-outline-gray-2:not(.text-ink-red-7) {
+  background-color: #ffffff;
+  border-color: var(--hasaki-green-border);
+  color: var(--hasaki-green);
+}
+
+#app button.inline-flex.bg-surface-base.border-outline-gray-2:not(:disabled):not([aria-busy='true']):not(.text-ink-red-7):hover,
+#app a.inline-flex.bg-surface-base.border-outline-gray-2:not(.text-ink-red-7):hover {
+  background-color: var(--hasaki-green-tint);
+  border-color: var(--hasaki-green);
+  color: var(--hasaki-green-hover);
+}
+
+#app button.inline-flex.bg-surface-base.border-outline-gray-2:not(:disabled):not([aria-busy='true']):not(.text-ink-red-7):active,
+#app a.inline-flex.bg-surface-base.border-outline-gray-2:not(.text-ink-red-7):active {
+  background-color: var(--hasaki-green-tint-active);
+  border-color: var(--hasaki-green-hover);
+  color: var(--hasaki-green-hover);
+}
+
+/* Secondary subtle label buttons (exclude icon-only w-6/w-7/w-8/w-10 and red/green themes) */
+#app button.inline-flex.bg-surface-gray-2.text-ink-gray-8:not(:disabled):not(.w-6):not(.w-7):not(.w-8):not(.w-10),
+#app a.inline-flex.bg-surface-gray-2.text-ink-gray-8:not(.w-6):not(.w-7):not(.w-8):not(.w-10) {
+  background-color: #ffffff;
+  border: 1px solid var(--hasaki-green-border);
+  color: var(--hasaki-green);
+}
+
+#app button.inline-flex.bg-surface-gray-2.text-ink-gray-8:not(:disabled):not([aria-busy='true']):not(.w-6):not(.w-7):not(.w-8):not(.w-10):hover,
+#app a.inline-flex.bg-surface-gray-2.text-ink-gray-8:not(.w-6):not(.w-7):not(.w-8):not(.w-10):hover {
+  background-color: var(--hasaki-green-tint);
+  border-color: var(--hasaki-green);
+  color: var(--hasaki-green-hover);
+}
+
+#app button.inline-flex.bg-surface-gray-2.text-ink-gray-8:not(:disabled):not([aria-busy='true']):not(.w-6):not(.w-7):not(.w-8):not(.w-10):active,
+#app a.inline-flex.bg-surface-gray-2.text-ink-gray-8:not(.w-6):not(.w-7):not(.w-8):not(.w-10):active {
+  background-color: var(--hasaki-green-tint-active);
+  border-color: var(--hasaki-green-hover);
+  color: var(--hasaki-green-hover);
+}
+
+/* Clear focus ring for primary & secondary buttons (preserve red focus ring for danger) */
+#app button.inline-flex:not(.text-ink-red-7):not(.bg-surface-red-7):not(.bg-surface-red-2):focus-visible,
+#app a.inline-flex:not(.text-ink-red-7):not(.bg-surface-red-7):not(.bg-surface-red-2):focus-visible {
+  outline: 2px solid var(--hasaki-green);
+  outline-offset: 2px;
+}
+
+/* Distinct disabled state; keep loading buttons ([aria-busy="true"]) visually active */
+#app button.inline-flex:disabled:not([aria-busy='true']):not(.bg-surface-red-2):not(.text-ink-red-4) {
+  background-color: var(--hasaki-disabled-bg);
+  border-color: var(--hasaki-disabled-border);
+  color: var(--hasaki-disabled-text);
+  opacity: 0.78;
+  cursor: not-allowed;
+}
+
+#app button.inline-flex[aria-busy='true'] {
+  cursor: progress;
+}
