@@ -1,3 +1,5 @@
+> **Quy trình setup hiện tại:** xem [README](../README.md). Phần snapshot/restore bên dưới là tài liệu lịch sử của A4.2, không dùng để cài đặt source bàn giao mới. Database snapshot không thuộc gói handoff; tuyệt đối không restore đè site đang có dữ liệu.
+
 # Bàn giao A4.2 · Frappe CRM Hasaki
 
 Mốc đối soát: 27/11/2026. Môi trường kiểm tra: site `crm.localhost`, Frappe **15.127.1**, Frappe CRM **1.92.0**, chạy bằng Docker. Dữ liệu trong báo cáo dùng để mô phỏng nghiệp vụ Hasaki.

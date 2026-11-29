@@ -1,0 +1,64 @@
+{
+  "checked_at": "2026-11-28 14:59:03.789109",
+  "graph_version": "v27.0",
+  "page_identity_matches": true,
+  "token_valid": true,
+  "token_app_matches": true,
+  "token_page_matches": true,
+  "token_type": "PAGE",
+  "expires_at": 1795856400,
+  "permissions": {
+    "pages_messaging": true,
+    "pages_manage_metadata": false,
+    "leads_retrieval": false
+  },
+  "page_app_subscribed": null,
+  "missing_page_fields": null,
+  "app_subscription_active": true,
+  "missing_app_fields": [
+    "messages",
+    "message_echoes",
+    "message_deliveries",
+    "message_reads",
+    "message_edits",
+    "message_reactions",
+    "messaging_postbacks",
+    "messaging_referrals"
+  ],
+  "app_field_versions": {
+    "messages": null,
+    "message_echoes": null,
+    "message_deliveries": null,
+    "message_reads": null,
+    "message_edits": null,
+    "message_reactions": null,
+    "messaging_postbacks": null,
+    "messaging_referrals": null
+  },
+  "webhook_versions_match": false,
+  "callback_matches": true,
+  "requests": {
+    "identity": {
+      "ok": true,
+      "api_version": "v27.0"
+    },
+    "debug_token": {
+      "ok": true,
+      "api_version": "v27.0"
+    },
+    "page_subscriptions": {
+      "ok": false,
+      "http_status": 403,
+      "error_code": 200
+    },
+    "app_subscriptions": {
+      "ok": true,
+      "api_version": "v27.0"
+    }
+  },
+  "message_sent": false,
+  "subscription_modified": false,
+  "lead_form_import_enabled": false,
+  "app_review_verified": false,
+  "ready": false
+}

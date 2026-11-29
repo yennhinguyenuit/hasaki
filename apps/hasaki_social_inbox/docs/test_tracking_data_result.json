@@ -1,0 +1,161 @@
+{
+  "date": "2026-11-29",
+  "app": "hasaki_social_inbox",
+  "branch": "nhi",
+  "backend": {
+    "passed": 222,
+    "failed": 0,
+    "new_tracking_cases": 25
+  },
+  "signed_tracking_http": {
+    "passed": 13,
+    "failed": 0,
+    "graph_calls": 0
+  },
+  "signed_messenger_http": {
+    "passed": 13,
+    "failed": 0
+  },
+  "browser": {
+    "passed": 19,
+    "failed": 0,
+    "fixture_remaining": 0,
+    "javascript_errors": 0
+  },
+  "public_https": {
+    "passed_groups": 6,
+    "failed": 0
+  },
+  "real_accounts": {
+    "admin_reported_by_user": "Two unique inbound markers; same one Page+PSID; received and counted in TEST scope",
+    "tester_independent": "Not Tested",
+    "public": "Business Suite presence reported by user; PUBLIC marker absent, no new peer; restricted platform delivery suspected, Dashboard access level not verified"
+  },
+  "scope_default_business": {
+    "current": {
+      "conversations": 0,
+      "received": 0,
+      "sent": 0,
+      "interactions": 0,
+      "response_rate": null,
+      "response_seconds": null,
+      "leads": 0,
+      "orders": 0,
+      "order_value": "0",
+      "revenue": "0",
+      "request_episodes": 0,
+      "answered_episodes": 0,
+      "cash_received": "0",
+      "outstanding": "0",
+      "paid_orders": 0,
+      "unpaid_orders": 0,
+      "new_conversations": 0,
+      "new_inbound_conversations": 0,
+      "unlinked_conversations": 0,
+      "unread_conversations": 0,
+      "deals": 0
+    },
+    "customer_stages": {
+      "new": 0,
+      "consulting": 0,
+      "lead": 0,
+      "deal": 0,
+      "purchased": 0
+    },
+    "funnel": {
+      "conversations": 0,
+      "leads": 0,
+      "deals": 0,
+      "orders": 0,
+      "paid": 0
+    },
+    "conversion_rates": {
+      "cohort": 0,
+      "ordered_conversations": 0,
+      "paid_conversations": 0,
+      "to_order": null,
+      "to_paid": null
+    }
+  },
+  "scope_test_today": {
+    "current": {
+      "conversations": 1,
+      "received": 14,
+      "sent": 23,
+      "interactions": 40,
+      "response_rate": 88.9,
+      "response_seconds": 824,
+      "leads": 0,
+      "orders": 2,
+      "order_value": "628000.0",
+      "revenue": "0",
+      "request_episodes": 9,
+      "answered_episodes": 8,
+      "cash_received": "628000.0",
+      "outstanding": "0",
+      "paid_orders": 2,
+      "unpaid_orders": 0,
+      "new_conversations": 0,
+      "new_inbound_conversations": 0,
+      "unlinked_conversations": 0,
+      "unread_conversations": 1,
+      "deals": 0
+    },
+    "customer_stages": {
+      "new": 0,
+      "consulting": 0,
+      "lead": 0,
+      "deal": 0,
+      "purchased": 1
+    },
+    "funnel": {
+      "conversations": 0,
+      "leads": 0,
+      "deals": 0,
+      "orders": 0,
+      "paid": 0
+    },
+    "conversion_rates": {
+      "cohort": 0,
+      "ordered_conversations": 0,
+      "paid_conversations": 0,
+      "to_order": null,
+      "to_paid": null
+    }
+  },
+  "audit": {
+    "preexisting_business_unchanged": true,
+    "strict_snapshot_identical": false,
+    "site_config_exact_bytes_unchanged": true,
+    "settings_exactly_unchanged": true,
+    "credentials_nonempty_unchanged": true,
+    "duplicate_page_psid_threads": 0,
+    "duplicate_provider_mids": 0,
+    "last_login_changed": false,
+    "orphan_message_files": 0
+  },
+  "dataset": {
+    "orders": 1200,
+    "items": 3663,
+    "payments": 1200,
+    "differences": 0
+  },
+  "source": {
+    "manifest_files": 175,
+    "changed_files": 16,
+    "schema_changes": 0,
+    "staged": false,
+    "committed": false,
+    "pushed": false
+  },
+  "blocked": [
+    "Non-role webhook delivery with current unverified Standard/Advanced Access; no bypass or Publish"
+  ],
+  "not_tested": [
+    "Independent accepted App Tester",
+    "Direct Business Suite/App Dashboard session and precise public MID/time trace",
+    "Stress thresholds, separate HTTP/2, Firefox/Safari",
+    "Full WordPress/Woo HTTP and CRM02 suite not repeated this turn"
+  ],
+  "unresolved_backend_failures": []
+}

@@ -21,7 +21,7 @@ def run():
     from hasaki_integration.tests.test_schema import SchemaTests
     from frappe.model.delete_doc import delete_dynamic_links
 
-    require(frappe.local.site == 'crm.localhost', 'Existing suite HTTP targets crm.localhost')
+    require(frappe.local.site == 'crm.localhost' or frappe.conf.get('hasaki_handoff_demo_site') in (True, 1), 'Run only on the approved local site or marked isolated handoff site')
     user = http.LeadHTTPTests.user
     require(frappe.db.get_value('User', user, 'api_key') and
             get_decrypted_password('User', user, 'api_secret', raise_exception=False), 'Existing credentials required')

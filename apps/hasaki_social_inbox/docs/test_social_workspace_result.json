@@ -1,0 +1,594 @@
+{
+  "date": "2026-11-29",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "branch": "nhi",
+  "unit_controller": {
+    "total": 256,
+    "suites": {
+      "inbox": {
+        "tests": 32,
+        "passed": 32,
+        "failed": 0,
+        "errors": 0
+      },
+      "messenger_events": {
+        "tests": 44,
+        "passed": 44,
+        "failed": 0,
+        "errors": 0
+      },
+      "messenger_settings": {
+        "tests": 11,
+        "passed": 11,
+        "failed": 0,
+        "errors": 0
+      },
+      "meta_checks": {
+        "tests": 12,
+        "passed": 12,
+        "failed": 0,
+        "errors": 0
+      },
+      "commerce": {
+        "tests": 26,
+        "passed": 26,
+        "failed": 0,
+        "errors": 0
+      },
+      "workflow": {
+        "tests": 41,
+        "passed": 41,
+        "failed": 0,
+        "errors": 0
+      },
+      "zalo_removed": {
+        "tests": 8,
+        "passed": 8,
+        "failed": 0,
+        "errors": 0
+      },
+      "workspace": {
+        "tests": 35,
+        "passed": 35,
+        "failed": 0,
+        "errors": 0
+      },
+      "provider_health": {
+        "tests": 12,
+        "passed": 12,
+        "failed": 0,
+        "errors": 0
+      },
+      "profile_lifecycle": {
+        "tests": 29,
+        "passed": 29,
+        "failed": 0,
+        "errors": 0
+      },
+      "a48_schema": {
+        "tests": 6,
+        "passed": 6,
+        "failed": 0,
+        "errors": 0
+      }
+    }
+  },
+  "browser": {
+    "cases": [
+      "native CRM route, sidebar and no iframe",
+      "unlinked conversation hides empty order/payment/shipping sections",
+      "polling preserves unsent draft",
+      "note stored without creating a Lead",
+      "Lead-only identity created through UI",
+      "Lead creation does not require or create Contact",
+      "verified Contact explicitly created and linked to existing Lead",
+      "native Lead conversion links Deal and verified Contact",
+      "server catalog product added to collapsed quick order",
+      "quantity and cart survive automatic refresh",
+      "quotation saved in Deal and authenticated PDF downloaded",
+      "checkout creates linked order and Pending Payment atomically",
+      "database proves Contact/Lead/Deal/Order/Payment links and amounts",
+      "Messenger has no page overflow at 1920",
+      "Messenger has no page overflow at 1440",
+      "Messenger has no page overflow at 1366",
+      "Messenger has no page overflow at 1024",
+      "Messenger has no page overflow at 768",
+      "small-screen chat has usable width at 768",
+      "Messenger has no page overflow at 390",
+      "small-screen chat has usable width at 390",
+      "direct native Order URL renders without iframe",
+      "order PDF preview opens through authenticated download",
+      "Tracking renders nine reference KPIs with real backend data",
+      "Tracking adds status filter, extra KPIs and linked-record funnel",
+      "Tracking has no page overflow at 1920",
+      "Tracking has no page overflow at 1366",
+      "Tracking has no page overflow at 768",
+      "Tracking has no page overflow at 390",
+      "long-lived User token is entered only in password field",
+      "no JavaScript runtime errors",
+      "no provider send attempted by UI tests"
+    ],
+    "errors": [],
+    "api_errors": [],
+    "provider_sends": 0,
+    "viewports": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0
+      },
+      {
+        "width": 1366,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 900,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0
+      }
+    ],
+    "proof": {
+      "one_payment": true,
+      "pending": true,
+      "amount_matches": true,
+      "links_match": true
+    },
+    "cleanup": {
+      "owned_records_remaining": 0,
+      "messages_remaining": 0,
+      "session_remaining": false,
+      "native_sequences_reset": false,
+      "search_index_cleaned": true
+    },
+    "passed": 32
+  },
+  "read_smoke": {
+    "cases": [
+      "real cached Facebook name matches chat and backend",
+      "actual Graph avatar loads in browser",
+      "customer order history card renders from installed API",
+      "native CRM sidebar and route preserved",
+      "sending health banner clears with verified Page token",
+      "Facebook and CRM identity dialog opens",
+      "attachment picker previews and requires explicit send",
+      "phone chat has usable width after sidebar reduction",
+      "final Tracking KPIs and linked-record funnel render",
+      "existing controlled order remains readable",
+      "no JavaScript runtime errors"
+    ],
+    "errors": [],
+    "provider_sends": 0,
+    "cleanup": {
+      "temporary_session_removed": true
+    },
+    "passed": 11
+  },
+  "signed_http": {
+    "passed": 13,
+    "cases": [
+      "signed out-of-order receipt/edit/reaction/feedback accepted",
+      "non-message events do not create conversation/Lead/message",
+      "four concurrent signed replays return HTTP 200 plaintext",
+      "concurrent replay produces one inbound and one outbound",
+      "original preserved and pending edit replayed",
+      "attachment and pending reaction applied",
+      "read watermark and feedback replayed on echo",
+      "delivery/postback/referral/Lead Form/unsupported Page changes acknowledged",
+      "late delivery does not downgrade read",
+      "reaction removal applied",
+      "buttons/referrals/unknown changes do not become extra messages",
+      "invalid POST signature rejected at actual backend",
+      "tampered raw bytes rejected"
+    ],
+    "fixture_cleanup": "finally exact peer and event hashes",
+    "provider_config_changed": false,
+    "graph_send_called": false
+  },
+  "public_https": {
+    "passed": true,
+    "callback_url": "https://historical-tunnel.invalid/webhooks/messenger",
+    "cases": [
+      "external HTTPS exact challenge with real Verify Token",
+      "external wrong token denied",
+      "external CRM/settings/API/private/assets/Zalo paths denied",
+      "external unsigned POST denied",
+      "external signed POST accepted without creating any message",
+      "external modified body rejected"
+    ],
+    "not_tested": [],
+    "real_message_sent": false,
+    "challenge_http_status": 200,
+    "challenge_response_exact": true,
+    "challenge_value": "123456789",
+    "redirect_followed": false,
+    "six_field_meta_shape_tested": true
+  },
+  "callback_change": {
+    "checked_at": "2026-11-29 07:13:45.069758",
+    "old_callback": "https://historical-tunnel.invalid/webhooks/messenger",
+    "new_callback": "https://historical-tunnel.invalid/webhooks/messenger",
+    "verify_token_changed": false,
+    "fields_before": [
+      "leadgen",
+      "message_deliveries",
+      "message_echoes",
+      "message_edits",
+      "message_reactions",
+      "message_reads",
+      "messages",
+      "messaging_feedback",
+      "messaging_in_thread_lead_form_submit",
+      "messaging_postbacks",
+      "messaging_referrals",
+      "response_feedback"
+    ],
+    "message_sent": false,
+    "http_status": 200,
+    "meta_success": true,
+    "callback_matches": true,
+    "active": true,
+    "fields_unchanged": true,
+    "fields_after": [
+      "leadgen",
+      "message_deliveries",
+      "message_echoes",
+      "message_edits",
+      "message_reactions",
+      "message_reads",
+      "messages",
+      "messaging_feedback",
+      "messaging_in_thread_lead_form_submit",
+      "messaging_postbacks",
+      "messaging_referrals",
+      "response_feedback"
+    ],
+    "passed": true
+  },
+  "meta": {
+    "checked_at": "2026-11-29 07:14:12.486946",
+    "graph_version": "v27.0",
+    "page_identity_matches": true,
+    "token_valid": true,
+    "api_access_blocked": false,
+    "token_app_matches": true,
+    "token_page_matches": true,
+    "token_type": "PAGE",
+    "expires_at": 0,
+    "data_access_expires_at": 1803687063,
+    "permissions": {
+      "pages_messaging": true,
+      "pages_manage_metadata": true,
+      "leads_retrieval": true
+    },
+    "page_app_subscribed": true,
+    "subscribed_page_fields": [
+      "leadgen",
+      "message_deliveries",
+      "message_echoes",
+      "message_edits",
+      "message_reactions",
+      "message_reads",
+      "messages",
+      "messaging_feedback",
+      "messaging_in_thread_lead_form_submit",
+      "messaging_postbacks",
+      "messaging_referrals",
+      "response_feedback"
+    ],
+    "missing_page_fields": [],
+    "missing_app_fields": [],
+    "app_subscription_active": true,
+    "webhook_versions_match": true,
+    "callback_matches": true,
+    "ready": true
+  },
+  "long_lived": {
+    "ok": true,
+    "long_lived": true,
+    "expires_at": 0,
+    "data_access_expires_at": 1803687063,
+    "message_sent": false,
+    "verify_token_changed": false,
+    "user_token_stored": false
+  },
+  "dataset": {
+    "orders": 1200,
+    "items": 3663,
+    "payments": 1200,
+    "order_total": "1691883950.0",
+    "payment_total": "1691883950.0",
+    "payment_statuses": {
+      "Paid": 1083,
+      "Pending": 117
+    },
+    "order_payment_statuses": {
+      "Paid": 1083,
+      "Pending": 117
+    }
+  },
+  "search_cleanup": {
+    "index_present": true,
+    "fixture_index_entries": 0,
+    "removed_fixture_entries": 5
+  },
+  "orphan_message_files": 0,
+  "preservation": {
+    "only_excluded_field": "User.last_active",
+    "matches_frozen_dataset": true,
+    "a48_source_unchanged": true,
+    "doctype_json_unchanged": true,
+    "raw_snapshot_identical": false,
+    "classification": "Authorized failed-message/profile changes recorded; preexisting business records preserved",
+    "counts": {
+      "Address": {
+        "before": 100,
+        "after": 100
+      },
+      "Block Module": {
+        "before": 0,
+        "after": 0
+      },
+      "CRM Contacts": {
+        "before": 1,
+        "after": 1
+      },
+      "CRM Deal": {
+        "before": 31,
+        "after": 31
+      },
+      "CRM Lead": {
+        "before": 101,
+        "after": 101
+      },
+      "CRM Lead Source": {
+        "before": 8,
+        "after": 8
+      },
+      "CRM Product": {
+        "before": 200,
+        "after": 200
+      },
+      "CRM Products": {
+        "before": 181,
+        "after": 181
+      },
+      "CRM Rolling Response Time": {
+        "before": 0,
+        "after": 0
+      },
+      "CRM Status Change Log": {
+        "before": 160,
+        "after": 160
+      },
+      "Communication": {
+        "before": 152,
+        "after": 152
+      },
+      "Contact": {
+        "before": 109,
+        "after": 109
+      },
+      "Contact Email": {
+        "before": 9,
+        "after": 9
+      },
+      "Contact Phone": {
+        "before": 100,
+        "after": 100
+      },
+      "DefaultValue": {
+        "before": 74,
+        "after": 74
+      },
+      "Dynamic Link": {
+        "before": 100,
+        "after": 100
+      },
+      "Email Queue": {
+        "before": 144,
+        "after": 144
+      },
+      "HSK Integration Event": {
+        "before": 258,
+        "after": 258
+      },
+      "HSK Order": {
+        "before": 1258,
+        "after": 1258
+      },
+      "HSK Order Item": {
+        "before": 3721,
+        "after": 3721
+      },
+      "HSK Order Status History": {
+        "before": 1270,
+        "after": 1270
+      },
+      "HSK Payment": {
+        "before": 1216,
+        "after": 1216
+      },
+      "HSK Product Category": {
+        "before": 14,
+        "after": 14
+      },
+      "Has Role": {
+        "before": 53,
+        "after": 53
+      },
+      "Notification Log": {
+        "before": 140,
+        "after": 140
+      },
+      "Role": {
+        "before": 28,
+        "after": 28
+      },
+      "User": {
+        "before": 6,
+        "after": 6
+      },
+      "User Email": {
+        "before": 0,
+        "after": 0
+      },
+      "User Social Login": {
+        "before": 4,
+        "after": 4
+      },
+      "Webhook Request Log": {
+        "before": 0,
+        "after": 0
+      },
+      "HSK Social Conversation": {
+        "before": 2,
+        "after": 2
+      },
+      "HSK Message Log": {
+        "before": 6,
+        "after": 8
+      },
+      "Assignment Rule": {
+        "before": 1,
+        "after": 1
+      },
+      "CRM Lead Status": {
+        "before": 7,
+        "after": 7
+      },
+      "CRM Deal Status": {
+        "before": 8,
+        "after": 8
+      },
+      "Custom Field": {
+        "before": 22,
+        "after": 22
+      },
+      "Email Template": {
+        "before": 2,
+        "after": 2
+      },
+      "CRM Task": {
+        "before": 50,
+        "after": 50
+      },
+      "Comment": {
+        "before": 867,
+        "after": 868
+      },
+      "Email Queue Recipient": {
+        "before": 144,
+        "after": 144
+      },
+      "ToDo": {
+        "before": 182,
+        "after": 182
+      },
+      "DocShare": {
+        "before": 94,
+        "after": 94
+      },
+      "Version": {
+        "before": 226,
+        "after": 227
+      },
+      "Assignment Rule User": {
+        "before": 1,
+        "after": 1
+      },
+      "HSK Messenger Event": {
+        "before": 26,
+        "after": 26
+      }
+    },
+    "changes": {
+      "HSK Social Conversation": {
+        "added": 0,
+        "removed": 0,
+        "modified": [
+          {
+            "record_hash": "da77a9eaea17",
+            "fields": [
+              "_comments",
+              "last_message_at"
+            ]
+          }
+        ]
+      },
+      "HSK Message Log": {
+        "added": 2,
+        "removed": 0,
+        "modified": []
+      },
+      "Comment": {
+        "added": 1,
+        "removed": 0,
+        "modified": []
+      },
+      "Version": {
+        "added": 1,
+        "removed": 0,
+        "modified": []
+      }
+    },
+    "new_version_proof": [
+      {
+        "profile_metadata_version": true,
+        "changed_fields": [
+          "content"
+        ]
+      }
+    ],
+    "configuration": {
+      "changed_fields": [
+        "access_token_encrypted",
+        "last_capability_check",
+        "public_callback_url",
+        "token_lifecycle",
+        "updated_at"
+      ],
+      "verify_token_unchanged": true,
+      "callback_unchanged": false
+    }
+  },
+  "source_security": {
+    "real_credential_hits": [],
+    "token_pattern_hits": [],
+    "forbidden_packaging_paths": []
+  },
+  "git_operations": {
+    "staged": false,
+    "committed": false,
+    "pushed": false,
+    "merged": false
+  },
+  "not_tested": [
+    "New real outbound message/image/quotation PDF after token renewal",
+    "New live PSID automatic profile job",
+    "Publish/App Review/non-role customers",
+    "WebSocket end-to-end",
+    "Full WordPress/Lead/WooCommerce HTTP regression in this UI run",
+    "Native browser UI per Sales User role",
+    "Fresh teammate Bench/install/CRM upgrade",
+    "Stress/multiworker/full a11y/Firefox/Safari/password/2FA",
+    "New public HTTP/2 challenge",
+    "Real SMTP, delivery or collection"
+  ],
+  "handoff_redaction": "Historical provider identifiers/callback redacted; test outcomes retained, not a new execution."
+}

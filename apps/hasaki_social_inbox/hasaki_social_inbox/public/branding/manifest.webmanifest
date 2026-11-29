@@ -1,0 +1,18 @@
+{
+  "id": "/crm",
+  "name": "Hasaki CRM",
+  "short_name": "Hasaki CRM",
+  "start_url": "/crm",
+  "scope": "/crm",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#006b44",
+  "icons": [
+    {
+      "src": "/assets/hasaki_social_inbox/branding/hasaki-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "site": "crm.localhost",
+  "old_tables_checked": 30,
+  "old_rows_checked": 9423,
+  "changes": [],
+  "added": {
+    "DefaultValue": 1
+  },
+  "removed": {
+    "DefaultValue": 1
+  },
+  "ignored_only_user_last_active": 1,
+  "pipeline_preserved": false,
+  "pipeline_changed_doctypes": [
+    "Assignment Rule"
+  ],
+  "config_preserved_except_authorized_social_demo_flag": true,
+  "social_demo_enabled": 1,
+  "provider_configs_not_left_by_tests": true,
+  "dataset": {
+    "enabled": true,
+    "marker": {
+      "version": "1.0",
+      "manifest_sha256": "d8b6ae97fba1f5e6b1a59cd2c88d42ba4e276a88b9d0faaffe2e751cc5bf22a4"
+    },
+    "orders_present": 1200,
+    "payments_present": 1200,
+    "complete": true,
+    "note": "Presence check only; edited transactions are preserved. Use reconcile for drift.",
+    "differences": [],
+    "matches_frozen_dataset": true,
+    "items_present": 3663,
+    "status_counts": {
+      "Completed": 1020,
+      "Processing": 36,
+      "Cancelled": 72,
+      "Pending": 24,
+      "Shipping": 48
+    },
+    "payment_status_counts": {
+      "Paid": 1083,
+      "Pending": 117
+    },
+    "grand_total_vnd": 1691883950,
+    "completed_paid_revenue_vnd": 1436163950,
+    "unique_integration_keys": 1200
+  },
+  "social_conversations": 0,
+  "social_messages": 0,
+  "orphan_social_comments": 0,
+  "all_business_counts": {
+    "HSK Order": 1257,
+    "HSK Order Item": 3720,
+    "HSK Payment": 1215,
+    "HSK Integration Event": 258,
+    "CRM Lead": 100,
+    "CRM Deal": 30,
+    "Contact": 108
+  },
+  "strict_snapshot_passed": false,
+  "business_data_preserved": true,
+  "assignment_rule_changed_fields": [
+    {
+      "changed_fields": [
+        "modified"
+      ]
+    }
+  ],
+  "pipeline_configuration_preserved": true,
+  "authorized_app_registration_change": "DefaultValue installed_apps replaced during App installation; all other DefaultValue rows match",
+  "test_cleanup_passed": true
+}

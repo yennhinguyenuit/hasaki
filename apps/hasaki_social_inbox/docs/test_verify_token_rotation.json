@@ -1,0 +1,10 @@
+{
+  "rotated": true,
+  "token_returned": false,
+  "get_token_from_settings": true,
+  "retired_token_status": 403,
+  "new_token_status": 200,
+  "new_token_body_exact": true,
+  "other_configuration_preserved": true,
+  "private_file_mode": "0o600"
+}

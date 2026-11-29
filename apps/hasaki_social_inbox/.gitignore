@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+*.egg-info/
+node_modules/
+.env*
+site_config*.json
+*.sql*
+*.log
+test-results/
+playwright-report/
+
+hasaki_social_inbox/public/dist/
+
+# Never package private provider configuration or local tunnel state.
+hasaki_messenger_settings.json
+messenger-tunnel-state.json
+messenger-quick-tunnel.yml
+*.tmp

@@ -1,0 +1,48 @@
+services:
+  db:
+    image: mariadb@sha256:456709ab146585d6189da05669b84384518baecd83670c9e5221f8c20a47cf1e
+    environment:
+      MARIADB_ROOT_PASSWORD: ${HASAKI_DB_ROOT_PASSWORD:?Generate .env.local first}
+      MARIADB_ROOT_HOST: "%"
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--skip-character-set-client-handshake"]
+    volumes: ["db-data:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    mem_limit: 512m
+  redis:
+    image: redis@sha256:3811787313eba226a2ef38658c6ccb91cd5e110edc89c37767de373120a0e5a0
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    mem_limit: 128m
+  app:
+    build:
+      context: .
+      dockerfile: deployment/Dockerfile
+    image: hasaki-handoff:frappe15.127.1-crm1.92.0
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+    environment:
+      HASAKI_SITE: ${HASAKI_SITE:?Set HASAKI_SITE}
+      HASAKI_HTTP_PORT: ${HASAKI_HTTP_PORT:-18000}
+      HASAKI_SOCKET_PORT: ${HASAKI_SOCKET_PORT:-19000}
+      HASAKI_DB_ROOT_PASSWORD: ${HASAKI_DB_ROOT_PASSWORD:?Generate password}
+      HASAKI_ADMIN_PASSWORD: ${HASAKI_ADMIN_PASSWORD:?Generate password}
+      HASAKI_DEMO_MASTERS: ${HASAKI_DEMO_MASTERS:-0}
+      HASAKI_ENABLE_DEMO_DATA: ${HASAKI_ENABLE_DEMO_DATA:-0}
+      HASAKI_SOCIAL_DEMO: ${HASAKI_SOCIAL_DEMO:-0}
+      HASAKI_ALLOW_TESTS: ${HASAKI_ALLOW_TESTS:-0}
+    ports:
+      - "127.0.0.1:${HASAKI_HTTP_PORT:-18000}:8000"
+      - "127.0.0.1:${HASAKI_SOCKET_PORT:-19000}:${HASAKI_SOCKET_PORT:-19000}"
+    volumes:
+      - "./:/opt/hasaki:ro"
+      - "bench-data:/home/frappe/hasaki-bench"
+    mem_limit: 3g
+    cpus: 2
+    stop_grace_period: 30s
+volumes:
+  db-data:
+  bench-data:

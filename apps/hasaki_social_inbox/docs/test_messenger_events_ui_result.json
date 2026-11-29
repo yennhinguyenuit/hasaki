@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "cases": [
+    "installed Messenger UI displays latest edit and edit marker",
+    "customer reaction displayed",
+    "received/sent/delivered/read labels displayed on actual message history",
+    "attachment link is explicit, safe and never automatically downloaded",
+    "referral and button interaction displayed separately from messages",
+    "documented response feedback displayed on outgoing message",
+    "no browser JavaScript errors"
+  ],
+  "error_type": null,
+  "failed_step": null,
+  "diagnostic": {},
+  "cleanup": {
+    "fixtures_removed": true,
+    "remaining_events": 0,
+    "remaining_conversations": 0
+  },
+  "provider_called": false
+}

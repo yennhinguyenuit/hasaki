@@ -1,0 +1,16 @@
+{
+  "passed": 9,
+  "cases": [
+    "actual encrypted token: exact plaintext challenge through loopback gateway and fixed site Host",
+    "wrong verify token rejected",
+    "CRM/settings/RPC/resources/assets/private files blocked on actual gateway",
+    "unsigned POST rejected before upstream",
+    "Settings UI renders protected fields, empty secret inputs and no-store headers",
+    "admin can reveal token by POST; response no-store; masked token can be hidden",
+    "GET cannot reveal verify token",
+    "Messenger exposes Settings link for administrator",
+    "Sales User cannot access Settings page or settings API"
+  ],
+  "tunnel_lifecycle_modified_by_suite": false,
+  "external_callback_test": "Separate test_public_messenger_callback suite"
+}

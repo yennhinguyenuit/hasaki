@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "callback_url": "https://historical-tunnel.invalid/webhooks/messenger",
+  "cases": [
+    "external HTTPS exact challenge with real Verify Token",
+    "external wrong token denied",
+    "external CRM/settings/API/private/assets/Zalo paths denied",
+    "external unsigned POST denied",
+    "external signed POST accepted without creating any message",
+    "external modified body rejected"
+  ],
+  "not_tested": [],
+  "real_message_sent": false,
+  "challenge_http_status": 200,
+  "challenge_response_exact": true,
+  "challenge_value": "123456789",
+  "redirect_followed": false,
+  "six_field_meta_shape_tested": true,
+  "handoff_redaction": "Historical provider identifiers/callback redacted; test outcomes retained, not a new execution."
+}

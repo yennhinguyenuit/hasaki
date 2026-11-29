@@ -1,0 +1,643 @@
+{
+  "regression": {
+    "checked_at": "2026-11-28 16:45:56.266641",
+    "suites": {
+      "inbox": {
+        "tests": 32,
+        "passed": 32,
+        "failed": 0,
+        "errors": 0,
+        "counts_preserved": true
+      },
+      "messenger_events": {
+        "run": 44,
+        "passed": 44,
+        "failures": 0,
+        "errors": 0
+      },
+      "messenger_settings": {
+        "tests": 11,
+        "passed": 11,
+        "failed": 0,
+        "errors": 0
+      },
+      "meta_checks": {
+        "tests": 10,
+        "passed": 10,
+        "errors": 0,
+        "failed": 0
+      },
+      "commerce": {
+        "tests": 26,
+        "passed": 26,
+        "errors": 0,
+        "failed": 0
+      },
+      "workflow": {
+        "tests": 41,
+        "passed": 41,
+        "errors": 0,
+        "failed": 0
+      }
+    },
+    "a48_schema": {
+      "tests": 6,
+      "passed": 6,
+      "errors": 0,
+      "failed": 0
+    },
+    "signed_http": {
+      "passed": 13,
+      "cases": [
+        "signed out-of-order receipt/edit/reaction/feedback accepted",
+        "non-message events do not create conversation/Lead/message",
+        "four concurrent signed replays return HTTP 200 plaintext",
+        "concurrent replay produces one inbound and one outbound",
+        "original preserved and pending edit replayed",
+        "attachment and pending reaction applied",
+        "read watermark and feedback replayed on echo",
+        "delivery/postback/referral/Lead Form/unsupported Page changes acknowledged",
+        "late delivery does not downgrade read",
+        "reaction removal applied",
+        "buttons/referrals/unknown changes do not become extra messages",
+        "invalid POST signature rejected at actual backend",
+        "tampered raw bytes rejected"
+      ],
+      "fixture_cleanup": "finally exact peer and event hashes",
+      "provider_config_changed": false,
+      "graph_send_called": false
+    }
+  },
+  "latest_workflow": {
+    "tests": 41,
+    "passed": 41,
+    "errors": 0,
+    "failed": 0
+  },
+  "backup": {
+    "backup_prefix": "20261128_160948-crm_localhost-",
+    "files": {
+      "database.sql.gz": {
+        "bytes": 1259542,
+        "verified": true
+      },
+      "files.tar": {
+        "bytes": 14151680,
+        "verified": true
+      },
+      "private-files.tar": {
+        "bytes": 10240,
+        "verified": true
+      },
+      "site_config_backup.json": {
+        "bytes": 596,
+        "verified": true
+      }
+    },
+    "encrypted_settings_verified": true,
+    "baseline_at": "2026-11-28 16:10:58.425330",
+    "tables": 44,
+    "counts": {
+      "Address": 100,
+      "Block Module": 0,
+      "CRM Contacts": 0,
+      "CRM Deal": 30,
+      "CRM Lead": 100,
+      "CRM Lead Source": 8,
+      "CRM Product": 200,
+      "CRM Products": 180,
+      "CRM Rolling Response Time": 0,
+      "CRM Status Change Log": 155,
+      "Communication": 152,
+      "Contact": 108,
+      "Contact Email": 8,
+      "Contact Phone": 100,
+      "DefaultValue": 74,
+      "Dynamic Link": 100,
+      "Email Queue": 144,
+      "HSK Integration Event": 258,
+      "HSK Order": 1257,
+      "HSK Order Item": 3720,
+      "HSK Order Status History": 1269,
+      "HSK Payment": 1215,
+      "HSK Product Category": 14,
+      "Has Role": 53,
+      "Notification Log": 140,
+      "Role": 28,
+      "User": 6,
+      "User Email": 0,
+      "User Social Login": 4,
+      "Webhook Request Log": 0,
+      "HSK Social Conversation": 2,
+      "HSK Message Log": 4,
+      "Assignment Rule": 1,
+      "CRM Lead Status": 7,
+      "CRM Deal Status": 8,
+      "Custom Field": 22,
+      "Email Template": 2,
+      "CRM Task": 50,
+      "Comment": 862,
+      "Email Queue Recipient": 144,
+      "ToDo": 180,
+      "DocShare": 94,
+      "Version": 223,
+      "Assignment Rule User": 1
+    }
+  },
+  "audit": {
+    "checked_at": "2026-11-28 16:56:46.730452",
+    "raw_comparison": {
+      "checked_at": "2026-11-28 16:56:37.181428",
+      "baseline_at": "2026-11-28 16:10:58.425330",
+      "excluded": "User.last_active only",
+      "changes": [
+        {
+          "doctype": "HSK Social Conversation",
+          "row": "da77a9eaea17",
+          "fields": [
+            "modified",
+            "customer",
+            "lead",
+            "deal",
+            "assigned_to",
+            "last_message_at",
+            "delivered_watermark",
+            "read_watermark"
+          ]
+        },
+        {
+          "doctype": "HSK Message Log",
+          "row": "509085aa83bd",
+          "fields": [
+            "modified",
+            "delivered_at_ms",
+            "read_at_ms"
+          ]
+        },
+        {
+          "doctype": "HSK Message Log",
+          "row": "3f2f55585f21",
+          "fields": [
+            "modified",
+            "delivered_at_ms",
+            "read_at_ms"
+          ]
+        }
+      ],
+      "new_rows": {
+        "CRM Contacts": 1,
+        "CRM Deal": 1,
+        "CRM Lead": 1,
+        "CRM Products": 1,
+        "CRM Status Change Log": 5,
+        "Contact": 1,
+        "Contact Email": 1,
+        "HSK Order": 1,
+        "HSK Order Item": 1,
+        "HSK Order Status History": 1,
+        "HSK Payment": 1,
+        "HSK Message Log": 2,
+        "Comment": 5,
+        "ToDo": 2,
+        "Version": 3
+      },
+      "removed": {},
+      "counts": {
+        "Address": 100,
+        "Block Module": 0,
+        "CRM Contacts": 1,
+        "CRM Deal": 31,
+        "CRM Lead": 101,
+        "CRM Lead Source": 8,
+        "CRM Product": 200,
+        "CRM Products": 181,
+        "CRM Rolling Response Time": 0,
+        "CRM Status Change Log": 160,
+        "Communication": 152,
+        "Contact": 109,
+        "Contact Email": 9,
+        "Contact Phone": 100,
+        "DefaultValue": 74,
+        "Dynamic Link": 100,
+        "Email Queue": 144,
+        "HSK Integration Event": 258,
+        "HSK Order": 1258,
+        "HSK Order Item": 3721,
+        "HSK Order Status History": 1270,
+        "HSK Payment": 1216,
+        "HSK Product Category": 14,
+        "Has Role": 53,
+        "Notification Log": 140,
+        "Role": 28,
+        "User": 6,
+        "User Email": 0,
+        "User Social Login": 4,
+        "Webhook Request Log": 0,
+        "HSK Social Conversation": 2,
+        "HSK Message Log": 6,
+        "Assignment Rule": 1,
+        "CRM Lead Status": 7,
+        "CRM Deal Status": 8,
+        "Custom Field": 22,
+        "Email Template": 2,
+        "CRM Task": 50,
+        "Comment": 867,
+        "Email Queue Recipient": 144,
+        "ToDo": 182,
+        "DocShare": 94,
+        "Version": 226,
+        "Assignment Rule User": 1
+      },
+      "frozen": {
+        "orders": 1200,
+        "items": 3663,
+        "payments": 1200,
+        "grand_total": 1691883950.0,
+        "statuses": {
+          "Paid": 1083,
+          "Pending": 117
+        },
+        "reconcile": {
+          "enabled": true,
+          "marker": {
+            "version": "1.0",
+            "manifest_sha256": "d8b6ae97fba1f5e6b1a59cd2c88d42ba4e276a88b9d0faaffe2e751cc5bf22a4"
+          },
+          "orders_present": 1200,
+          "payments_present": 1200,
+          "complete": true,
+          "note": "Presence check only; edited transactions are preserved. Use reconcile for drift.",
+          "differences": [],
+          "matches_frozen_dataset": true
+        }
+      },
+      "fixtures_remaining": 0,
+      "all_existing_rows_preserved": false
+    },
+    "authorized_interaction_changes": [
+      {
+        "doctype": "HSK Social Conversation",
+        "row": "da77a9eaea17",
+        "fields": [
+          "modified",
+          "customer",
+          "lead",
+          "deal",
+          "assigned_to",
+          "last_message_at",
+          "delivered_watermark",
+          "read_watermark"
+        ]
+      },
+      {
+        "doctype": "HSK Message Log",
+        "row": "509085aa83bd",
+        "fields": [
+          "modified",
+          "delivered_at_ms",
+          "read_at_ms"
+        ]
+      },
+      {
+        "doctype": "HSK Message Log",
+        "row": "3f2f55585f21",
+        "fields": [
+          "modified",
+          "delivered_at_ms",
+          "read_at_ms"
+        ]
+      }
+    ],
+    "unexpected_existing_changes": [],
+    "unexpected_new_rows": [],
+    "owned_test_new_rows": {
+      "CRM Contacts": 1,
+      "CRM Deal": 1,
+      "CRM Lead": 1,
+      "CRM Products": 1,
+      "CRM Status Change Log": 5,
+      "Contact": 1,
+      "Contact Email": 1,
+      "HSK Order": 1,
+      "HSK Order Item": 1,
+      "HSK Order Status History": 1,
+      "HSK Payment": 1,
+      "HSK Message Log": 2,
+      "Comment": 5,
+      "ToDo": 2,
+      "Version": 3
+    },
+    "no_original_rows_removed": true,
+    "all_old_business_transactions_unchanged": true,
+    "preservation_passed": true,
+    "excluded_field": "User.last_active only",
+    "user_last_login_excluded": false,
+    "database_repaired_to_pass": false
+  },
+  "live": {
+    "checked_at": "2026-11-28 16:50:34.366734",
+    "phone": {
+      "inbound": 1,
+      "outbound": 4,
+      "inbound_attachments": 0,
+      "reactions": 1,
+      "event_types": {
+        "message_reads": 7,
+        "message_deliveries": 13,
+        "message_echoes": 4,
+        "message_reactions": 1,
+        "messages": 1
+      },
+      "documents": {
+        "quote_message": {
+          "status": "Read",
+          "provider_id_present": true,
+          "origin": "CRM Quote",
+          "single_record": true,
+          "document_reference_present": true
+        },
+        "pdf_message": {
+          "status": "Read",
+          "provider_id_present": true,
+          "origin": "CRM PDF",
+          "single_record": true,
+          "document_reference_present": true
+        }
+      },
+      "phone_pdf_open_confirmed": true
+    },
+    "inventory": {
+      "present": true,
+      "test_marker": "HSK LIVE TEST 2811",
+      "records": {
+        "Contact": [
+          "TEST - DEMO HSK LIVE 2811 Khach gia lap"
+        ],
+        "CRM Lead": [
+          "CRM-LEAD-2026-00153"
+        ],
+        "CRM Deal": [
+          "CRM-DEAL-2026-00039"
+        ],
+        "Comment": [
+          "hiru8b3iha",
+          "hjnkf26s8d",
+          "hsk-17a93a0c8046a33b263a5893d9594ff465e81659d3de2109",
+          "hsk-ae7cfcee03c473f5d2bd6be0b9ab4e5a766e7801ad315997",
+          "hk2cr4376p"
+        ],
+        "HSK Order": [
+          "HSK-ORD-2026-02499"
+        ],
+        "HSK Payment": [
+          "HSK-PAY-2026-02500"
+        ],
+        "HSK Message Log": [
+          "243225413fdb54a5519051cc943ea076401e90052b2cd6a912b913ce1e5c73a0",
+          "ce87a0abe76648e71a58f1c662951a4bfa5c82751f4f2698a0cf127b00de6093"
+        ],
+        "CRM Task": []
+      },
+      "keep_original_conversation_and_non_test_messages": true,
+      "private_manifest": "private/crm02_controlled_test_20261128.json",
+      "original_link_fields_present": [
+        "assigned_to",
+        "customer",
+        "deal",
+        "lead",
+        "status"
+      ],
+      "owner_confirmed_pdf": true,
+      "modified_database": false,
+      "deleted_records": 0
+    },
+    "counts": {
+      "Contact": 109,
+      "CRM Lead": 101,
+      "CRM Deal": 31,
+      "HSK Order": 1258,
+      "HSK Order Item": 3721,
+      "HSK Payment": 1216,
+      "HSK Social Conversation": 2,
+      "HSK Message Log": 6,
+      "CRM Task": 50
+    },
+    "configuration": {
+      "meta_mode": "Development by owner decision",
+      "publish_requested": false,
+      "zalo_credentials_available": false,
+      "email_muted": true,
+      "availability_not_modified": true
+    },
+    "order": {
+      "name": "HSK-ORD-2026-02499",
+      "status": "Pending",
+      "payment_status": "Pending",
+      "grand_total": 314000.0,
+      "source_store": "Messenger TEST - DEMO",
+      "customer": "TEST - DEMO HSK LIVE 2811 Khach gia lap",
+      "lead": "CRM-LEAD-2026-00153",
+      "deal": "CRM-DEAL-2026-00039"
+    },
+    "payment": {
+      "name": "HSK-PAY-2026-02500",
+      "status": "Pending",
+      "amount": 314000.0,
+      "paid_at": null
+    }
+  },
+  "environment": {
+    "site": "crm.localhost",
+    "container": "crm-frappe-1",
+    "installed_apps": [
+      "frappe",
+      "crm",
+      "hasaki_integration",
+      "hasaki_social_inbox"
+    ],
+    "app_realpath": "/workspace/hasaki_social_inbox/hasaki_social_inbox",
+    "site_config_unchanged": true,
+    "encrypted_messenger_settings_unchanged": true,
+    "schema_changed": false,
+    "docker_config_changed": false,
+    "commit_push_performed": false
+  },
+  "browser_facebook": {
+    "passed": 13,
+    "cases": [
+      "CRM02 panel reads existing team pipeline and linked fixture Lead",
+      "installed UI invokes native conversion with verified Contact; no new Contact",
+      "consultation note saved to native CRM history",
+      "server-priced quotation saved into native Deal products and immutable signed revision",
+      "quotation PDF downloaded through authenticated POST",
+      "negotiation and Ready to Close use shared native pipeline",
+      "temporary Manual order created through installed UI and A4.8 controller",
+      "order confirmation PDF downloaded privately without provider send",
+      "order tracking advances Processing/Shipping/Completed with native status history",
+      "aftercare task created and completed via native CRM Task",
+      "muted email is previewed honestly; send remains disabled",
+      "backend reconciliation confirms links, totals, history and unchanged payment semantics",
+      "no JavaScript runtime errors"
+    ],
+    "error": null,
+    "proof": {
+      "order_count": 1,
+      "order_status": "Completed",
+      "payment_status": "Pending",
+      "payments": 0,
+      "history": [
+        "Pending",
+        "Processing",
+        "Shipping",
+        "Completed"
+      ],
+      "lead_converted": true,
+      "deal_status": "Ready to Close",
+      "product_count": 1,
+      "linked_contact_matches": true,
+      "amount_matches": true,
+      "api_sequence": [
+        {
+          "method": "conversations",
+          "status": 200
+        },
+        {
+          "method": "history",
+          "status": 200
+        }
+      ]
+    },
+    "cleanup": {
+      "fixture_records_remaining": 0,
+      "fixture_messages_remaining": 0,
+      "session_remaining": false,
+      "native_sequences_reset": false
+    },
+    "provider_send": false,
+    "available_owner_simulated": true,
+    "existing_user_modified": false
+  },
+  "browser_zalo": {
+    "channel": "Zalo",
+    "passed": 13,
+    "cases": [
+      "CRM02 panel reads existing team pipeline and linked fixture Lead",
+      "installed UI invokes native conversion with verified Contact; no new Contact",
+      "consultation note saved to native CRM history",
+      "server-priced quotation saved into native Deal products and immutable signed revision",
+      "quotation PDF downloaded through authenticated POST",
+      "negotiation and Ready to Close use shared native pipeline",
+      "temporary Manual order created through installed UI and A4.8 controller",
+      "order confirmation PDF downloaded privately without provider send",
+      "order tracking advances Processing/Shipping/Completed with native status history",
+      "aftercare task created and completed via native CRM Task",
+      "muted email is previewed honestly; send remains disabled",
+      "backend reconciliation confirms links, totals, history and unchanged payment semantics",
+      "no JavaScript runtime errors"
+    ],
+    "error": null,
+    "proof": {
+      "order_count": 1,
+      "order_status": "Completed",
+      "payment_status": "Pending",
+      "payments": 0,
+      "history": [
+        "Pending",
+        "Processing",
+        "Shipping",
+        "Completed"
+      ],
+      "lead_converted": true,
+      "deal_status": "Ready to Close",
+      "product_count": 1,
+      "linked_contact_matches": true,
+      "amount_matches": true,
+      "api_sequence": [
+        {
+          "method": "conversations",
+          "status": 200
+        },
+        {
+          "method": "history",
+          "status": 200
+        }
+      ]
+    },
+    "cleanup": {
+      "fixture_records_remaining": 0,
+      "fixture_messages_remaining": 0,
+      "session_remaining": false,
+      "native_sequences_reset": false
+    },
+    "provider_send": false,
+    "available_owner_simulated": true,
+    "existing_user_modified": false
+  },
+  "browser_commerce": {
+    "passed": 11,
+    "cases": [
+      "authenticated automatic synchronization initialized; transport recorded separately",
+      "committed inbound appears without refresh; unsaved reply and CRM fields preserved",
+      "catalog and existing advice fields populate staff-reviewed reply without sending",
+      "installed UI requests signed server-priced preview with verified Contact",
+      "cart change invalidates preview and prevents stale order confirmation",
+      "unsaved CRM links prevent order preview even after identity checkbox is selected",
+      "authenticated Social API responses disable browser caching",
+      "switching from Live to Demo clears live conversation and reply controls",
+      "reply draft is cleared across mode/conversation changes to prevent sending to another customer",
+      "Messenger opens inside CRM overlay and closes without losing CRM route",
+      "no JavaScript runtime errors"
+    ],
+    "error": null,
+    "diagnostic": {
+      "site": "crm.localhost",
+      "dev": "1",
+      "port": "9000",
+      "error": "Unauthorized",
+      "status": "Tự động cập nhật mỗi 2 giây"
+    },
+    "cleanup": {
+      "fixture_messages_remaining": 0,
+      "fixture_conversation_remaining": false
+    },
+    "meta_send_called": false,
+    "committed_order_created": false
+  },
+  "public_https": {
+    "passed": true,
+    "callback_url": "https://historical-tunnel.invalid/webhooks/messenger",
+    "cases": [
+      "external HTTPS exact challenge with real Verify Token",
+      "external wrong token denied",
+      "external CRM/settings/API/private/assets/Zalo paths denied",
+      "external unsigned POST denied",
+      "external signed POST accepted without creating any message",
+      "external modified body rejected"
+    ],
+    "not_tested": [],
+    "real_message_sent": false,
+    "challenge_http_status": 200,
+    "challenge_response_exact": true,
+    "challenge_value": "123456789",
+    "redirect_followed": false,
+    "six_field_meta_shape_tested": true
+  },
+  "security": {
+    "manifest_files": 114,
+    "manifest_matches_source": true,
+    "python_ast_valid": 54,
+    "credential_patterns_checked": 5,
+    "source_match_files": [],
+    "forbidden_manifest_files": [],
+    "windows_private_log_files": 5,
+    "windows_private_log_matches": [],
+    "log_files": 21,
+    "log_match_files": [],
+    "diagnostics_enabled": false
+  },
+  "user_phone_confirmation": {
+    "confirmed": true,
+    "statement": "Owner opened the TEST PDF on phone and confirmed label, order number and 314000 VND total"
+  },
+  "handoff_redaction": "Historical provider identifiers/callback redacted; test outcomes retained, not a new execution."
+}
