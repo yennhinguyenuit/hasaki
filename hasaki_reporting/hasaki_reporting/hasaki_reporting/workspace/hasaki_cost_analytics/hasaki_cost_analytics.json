@@ -1,0 +1,103 @@
+{
+ "charts": [
+  {
+   "chart_name": "Co cau Chi phi ABC",
+   "label": "Co cau Chi phi ABC"
+  },
+  {
+   "chart_name": "Chi phi Marketing theo Kenh",
+   "label": "Chi phi Marketing theo Kenh"
+  },
+  {
+   "chart_name": "Bien dong Chi phi theo Thang",
+   "label": "Bien dong Chi phi theo Thang"
+  },
+  {
+   "chart_name": "CAC theo Kenh Tiep Nhan",
+   "label": "CAC theo Kenh Tiep Nhan"
+  }
+ ],
+ "content": "[{\"id\": \"h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class='h4'><b>Tong quan Chi phi, ABC & CLV</b></span>\", \"col\": 12}}, {\"id\": \"nc0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Tong Doanh Thu (HSK Order)\", \"col\": 3}}, {\"id\": \"nc1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Tong Chi Phi Marketing (CAC)\", \"col\": 3}}, {\"id\": \"nc2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Tong Chi Phi Van Hanh (ABC)\", \"col\": 3}}, {\"id\": \"nc3\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Tong Chi Phi CRM\", \"col\": 3}}, {\"id\": \"h2\", \"type\": \"header\", \"data\": {\"text\": \"<span class='h4'><b>Bieu do Phan tich</b></span>\", \"col\": 12}}, {\"id\": \"ch0\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Co cau Chi phi ABC\", \"col\": 6}}, {\"id\": \"ch1\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Chi phi Marketing theo Kenh\", \"col\": 6}}, {\"id\": \"ch2\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Bien dong Chi phi theo Thang\", \"col\": 6}}, {\"id\": \"ch3\", \"type\": \"chart\", \"data\": {\"chart_name\": \"CAC theo Kenh Tiep Nhan\", \"col\": 6}}, {\"id\": \"h3\", \"type\": \"header\", \"data\": {\"text\": \"<span class='h4'><b>Bao cao & Du lieu</b></span>\", \"col\": 12}}, {\"id\": \"sc0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Customer CLV\", \"col\": 4}}, {\"id\": \"sc1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Cost to Serve\", \"col\": 4}}, {\"id\": \"sc2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"CAC by Channel\", \"col\": 4}}, {\"id\": \"sc3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"ABC Activity Cost\", \"col\": 4}}, {\"id\": \"sc4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"HSK Cost Entry\", \"col\": 4}}, {\"id\": \"sc5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Hasaki Cost Dashboard\", \"col\": 4}}]",
+ "creation": "2026-11-30 11:39:14.210336",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "chart",
+ "idx": 0,
+ "indicator_color": "green",
+ "is_hidden": 0,
+ "label": "Hasaki Cost Analytics",
+ "links": [],
+ "modified": "2026-11-30 11:39:14.210336",
+ "modified_by": "Administrator",
+ "module": "Hasaki Reporting",
+ "name": "Hasaki Cost Analytics",
+ "number_cards": [
+  {
+   "label": "Tong Doanh Thu (HSK Order)",
+   "number_card_name": "Tong Doanh Thu (HSK Order)"
+  },
+  {
+   "label": "Tong Chi Phi Marketing (CAC)",
+   "number_card_name": "Tong Chi Phi Marketing (CAC)"
+  },
+  {
+   "label": "Tong Chi Phi Van Hanh (ABC)",
+   "number_card_name": "Tong Chi Phi Van Hanh (ABC)"
+  },
+  {
+   "label": "Tong Chi Phi CRM",
+   "number_card_name": "Tong Chi Phi CRM"
+  }
+ ],
+ "owner": "Administrator",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [],
+ "sequence_id": 0.0,
+ "shortcuts": [
+  {
+   "doc_view": "",
+   "label": "Customer CLV",
+   "link_to": "Customer CLV",
+   "report_ref_doctype": "HSK Order",
+   "type": "Report"
+  },
+  {
+   "doc_view": "",
+   "label": "Cost to Serve",
+   "link_to": "Cost to Serve",
+   "report_ref_doctype": "HSK Order",
+   "type": "Report"
+  },
+  {
+   "doc_view": "",
+   "label": "CAC by Channel",
+   "link_to": "CAC by Channel",
+   "report_ref_doctype": "HSK Cost Entry",
+   "type": "Report"
+  },
+  {
+   "doc_view": "",
+   "label": "ABC Activity Cost",
+   "link_to": "ABC Activity Cost",
+   "report_ref_doctype": "HSK Cost Entry",
+   "type": "Report"
+  },
+  {
+   "doc_view": "List",
+   "label": "HSK Cost Entry",
+   "link_to": "HSK Cost Entry",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "",
+   "label": "Hasaki Cost Dashboard",
+   "link_to": "Hasaki Cost Dashboard",
+   "type": "Dashboard"
+  }
+ ],
+ "title": "Hasaki Cost Analytics"
+}

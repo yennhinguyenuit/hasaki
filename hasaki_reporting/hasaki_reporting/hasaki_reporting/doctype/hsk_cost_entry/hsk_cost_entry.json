@@ -1,0 +1,30 @@
+{
+ "actions": [],
+ "autoname": "format:HSK-COST-{#####}",
+ "creation": "2026-11-27 00:00:00",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["posting_date", "cost_type", "activity", "channel", "amount", "is_demo", "description"],
+ "fields": [
+  {"fieldname": "posting_date", "fieldtype": "Date", "in_list_view": 1, "in_standard_filter": 1, "label": "Posting Date", "reqd": 1, "default": "Today"},
+  {"fieldname": "cost_type", "fieldtype": "Select", "in_list_view": 1, "in_standard_filter": 1, "label": "Cost Type", "options": "Marketing\nOperations", "reqd": 1},
+  {"fieldname": "activity", "fieldtype": "Select", "in_list_view": 1, "in_standard_filter": 1, "label": "Activity", "options": "Advertising\nPromotion\nOrder Processing\nShipping\nPayment Processing\nCustomer Support", "reqd": 1},
+  {"fieldname": "channel", "fieldtype": "Select", "in_list_view": 1, "in_standard_filter": 1, "label": "Channel", "options": "\nWooCommerce\nPOS\nManual", "description": "Dung cho chi phi Marketing de tinh CAC theo kenh"},
+  {"fieldname": "amount", "fieldtype": "Currency", "in_list_view": 1, "label": "Amount (VND)", "reqd": 1},
+  {"fieldname": "is_demo", "fieldtype": "Check", "in_standard_filter": 1, "label": "Is Demo Data", "default": "0"},
+  {"fieldname": "description", "fieldtype": "Small Text", "label": "Description"}
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-27 00:00:00",
+ "modified_by": "Administrator",
+ "module": "Hasaki Reporting",
+ "name": "HSK Cost Entry",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [{"create": 1, "delete": 1, "email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1}],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

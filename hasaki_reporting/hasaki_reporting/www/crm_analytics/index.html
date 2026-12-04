@@ -1,0 +1,613 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hasaki Cost &amp; CLV Analytics | Frappe CRM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>[v-cloak] { display: none; }</style>
+  <script>
+    window.APP_BOOT = {
+      csrfToken: "{{ csrf_token }}",
+      userFullName: "{{ user_fullname }}",
+      userEmail: "{{ user_email }}"
+    };
+  </script>
+</head>
+<body class="bg-gray-50 text-gray-900 antialiased font-sans">
+{% raw %}
+<div id="app" v-cloak class="flex h-screen overflow-hidden">
+  <!-- SIDEBAR -->
+  <aside class="w-60 bg-white border-r border-gray-200 flex flex-col shrink-0">
+    <div class="h-14 px-4 flex items-center gap-2.5 border-b border-gray-200">
+      <div class="w-8 h-8 rounded-lg bg-gray-900 text-white flex items-center justify-center font-bold text-sm">H</div>
+      <div class="leading-tight">
+        <div class="font-semibold text-sm text-gray-900">Hasaki Analytics</div>
+        <div class="text-[11px] text-gray-500">Frappe CRM Module</div>
+      </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+      <div>
+        <div class="px-2.5 mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Analytics</div>
+        <nav class="space-y-0.5">
+          <button v-for="item in navItems" :key="item.id" @click="switchTab(item.id)"
+            :class="[
+              'w-full flex items-center justify-between px-2.5 py-2 rounded-md text-sm font-medium transition-colors',
+              activeTab === item.id ? 'bg-gray-100 text-gray-900' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+            ]">
+            <span class="flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full" :class="activeTab === item.id ? 'bg-gray-900' : 'bg-gray-300'"></span>
+              {{ item.label }}
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <div>
+        <div class="px-2.5 mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Frappe CRM</div>
+        <nav class="space-y-0.5">
+          <a href="/crm/leads" class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900">
+            <span>Leads</span>
+            <span class="text-xs text-gray-400 font-semibold">{{ data.crm_stats.leads }}</span>
+          </a>
+          <a href="/crm/deals" class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900">
+            <span>Deals</span>
+            <span class="text-xs text-gray-400 font-semibold">{{ data.crm_stats.deals }}</span>
+          </a>
+          <a href="/crm/contacts" class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900">
+            <span>Contacts</span>
+            <span class="text-xs text-gray-400 font-semibold">{{ data.crm_stats.contacts }}</span>
+          </a>
+          <a href="/crm/tasks" class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900">
+            <span>Tasks</span>
+            <span class="text-xs text-gray-400 font-semibold">{{ data.crm_stats.tasks }}</span>
+          </a>
+        </nav>
+      </div>
+    </div>
+
+    <div class="p-3 border-t border-gray-200 flex items-center justify-between text-xs">
+      <div class="truncate">
+        <div class="font-medium text-gray-800 truncate">{{ boot.userFullName }}</div>
+        <div class="text-gray-400 truncate">{{ boot.userEmail }}</div>
+      </div>
+      <a href="/crm" class="px-2 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-100 shrink-0">CRM</a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+    <header class="h-14 bg-white border-b border-gray-200 px-6 flex items-center justify-between shrink-0">
+      <h1 class="text-base font-semibold text-gray-900">{{ currentTitle }}</h1>
+      <div class="flex items-center gap-2">
+        <button @click="exportCSV" class="px-3 py-1.5 text-xs font-medium rounded-md border border-gray-200 bg-white text-gray-700 hover:bg-gray-50">Export CSV</button>
+        <button @click="loadData" :disabled="loading" class="px-3 py-1.5 text-xs font-medium rounded-md border border-gray-200 bg-white text-gray-700 hover:bg-gray-50">
+          {{ loading ? 'Loading...' : 'Refresh' }}
+        </button>
+        <button @click="showCostModal = true" class="px-3 py-1.5 text-xs font-medium rounded-md bg-gray-900 text-white hover:bg-gray-800">+ New Cost Entry</button>
+      </div>
+    </header>
+
+    <!-- Filters -->
+    <div class="bg-white border-b border-gray-200 px-6 py-2.5 flex flex-wrap items-center gap-3 text-xs shrink-0">
+      <div class="flex items-center gap-1.5">
+        <span class="text-gray-500">From</span>
+        <input type="date" v-model="filters.from_date" @change="loadData" class="border border-gray-200 rounded px-2 py-1 bg-gray-50" />
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="text-gray-500">To</span>
+        <input type="date" v-model="filters.to_date" @change="loadData" class="border border-gray-200 rounded px-2 py-1 bg-gray-50" />
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="text-gray-500">Channel</span>
+        <select v-model="filters.channel" @change="loadData" class="border border-gray-200 rounded px-2 py-1 bg-gray-50">
+          <option value="">All Channels</option>
+          <option value="WooCommerce">WooCommerce</option>
+          <option value="POS">POS</option>
+          <option value="Manual">Manual</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="text-gray-500">CLV Horizon</span>
+        <select v-model.number="filters.lifetime_months" @change="loadData" class="border border-gray-200 rounded px-2 py-1 bg-gray-50">
+          <option :value="12">12 Months</option>
+          <option :value="24">24 Months</option>
+          <option :value="36">36 Months</option>
+        </select>
+      </div>
+      <button v-if="filters.from_date || filters.to_date || filters.channel" @click="resetFilters" class="text-gray-500 hover:text-gray-900 underline">Reset</button>
+      <div class="ml-auto text-gray-400">All numbers in VND</div>
+    </div>
+
+    <!-- Scrollable Workspace -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-6">
+      <!-- TAB 1: OVERVIEW -->
+      <template v-if="activeTab === 'overview'">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="bg-white rounded-lg border border-gray-200 p-4">
+            <div class="text-xs font-medium text-gray-500">Total Revenue</div>
+            <div class="mt-2 text-xl font-bold text-gray-900">{{ fmtCompact(data.kpis.total_revenue) }}</div>
+            <div class="mt-1 text-[11px] text-emerald-600">Margin: {{ fmtPct(data.kpis.gross_margin_pct) }}</div>
+          </div>
+          <div class="bg-white rounded-lg border border-gray-200 p-4">
+            <div class="text-xs font-medium text-gray-500">Gross Profit</div>
+            <div class="mt-2 text-xl font-bold text-gray-900">{{ fmtCompact(data.kpis.total_gross_profit) }}</div>
+            <div class="mt-1 text-[11px] text-gray-500">COGS: {{ fmtCompact(data.kpis.total_cogs) }}</div>
+          </div>
+          <div class="bg-white rounded-lg border border-gray-200 p-4">
+            <div class="text-xs font-medium text-gray-500">Marketing Spend (CAC)</div>
+            <div class="mt-2 text-xl font-bold text-blue-600">{{ fmtCompact(data.kpis.total_marketing) }}</div>
+            <div class="mt-1 text-[11px] text-gray-500">Avg CAC: {{ fmtCompact(data.kpis.avg_cac) }}</div>
+          </div>
+          <div class="bg-white rounded-lg border border-gray-200 p-4">
+            <div class="text-xs font-medium text-gray-500">ABC Operations (CTS)</div>
+            <div class="mt-2 text-xl font-bold text-amber-600">{{ fmtCompact(data.kpis.total_abc) }}</div>
+            <div class="mt-1 text-[11px] text-gray-500">Allocated CTS: {{ fmtCompact(data.kpis.total_cts) }}</div>
+          </div>
+          <div class="bg-white rounded-lg border border-gray-200 p-4">
+            <div class="text-xs font-medium text-gray-500">Net Profit</div>
+            <div class="mt-2 text-xl font-bold text-emerald-600">{{ fmtCompact(data.kpis.total_net_profit) }}</div>
+            <div class="mt-1 text-[11px] text-gray-500">Net Margin: {{ fmtPct(data.kpis.net_margin_pct) }}</div>
+          </div>
+        </div>
+
+        <!-- 4 Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-lg border border-gray-200 p-5">
+            <div class="text-sm font-semibold text-gray-900 mb-1">Top 10 Customers: Revenue vs Net Profit vs CTS</div>
+            <div class="text-xs text-gray-400 mb-4">Customer-level profitability under Activity-Based Costing</div>
+            <div class="h-64"><canvas ref="customerChartRef"></canvas></div>
+          </div>
+          <div class="bg-white rounded-lg border border-gray-200 p-5">
+            <div class="text-sm font-semibold text-gray-900 mb-1">ABC Cost Pool Breakdown</div>
+            <div class="text-xs text-gray-400 mb-4">Cost distribution by internal operational activity</div>
+            <div class="h-64"><canvas ref="abcChartRef"></canvas></div>
+          </div>
+          <div class="bg-white rounded-lg border border-gray-200 p-5">
+            <div class="text-sm font-semibold text-gray-900 mb-1">CAC by Acquisition Channel</div>
+            <div class="text-xs text-gray-400 mb-4">Customer Acquisition Cost per source channel</div>
+            <div class="h-64"><canvas ref="cacChartRef"></canvas></div>
+          </div>
+          <div class="bg-white rounded-lg border border-gray-200 p-5">
+            <div class="text-sm font-semibold text-gray-900 mb-1">Monthly Cost Trend</div>
+            <div class="text-xs text-gray-400 mb-4">Historical marketing vs operational expenditures</div>
+            <div class="h-64"><canvas ref="trendChartRef"></canvas></div>
+          </div>
+        </div>
+      </template>
+
+      <!-- TAB 2: CUSTOMER CLV -->
+      <template v-if="activeTab === 'clv'">
+        <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <div class="p-4 border-b border-gray-200 flex justify-between items-center">
+            <input v-model="searchQuery" type="text" placeholder="Search customer name..." class="w-64 border border-gray-200 rounded px-3 py-1.5 text-xs" />
+            <div class="text-xs text-gray-500">{{ filteredCustomers.length }} customers (click row for 360 view)</div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-xs text-left">
+              <thead class="bg-gray-50 text-gray-500 uppercase border-b border-gray-200">
+                <tr>
+                  <th class="px-4 py-3">Customer</th>
+                  <th class="px-4 py-3 text-right">Orders</th>
+                  <th class="px-4 py-3 text-right">Revenue</th>
+                  <th class="px-4 py-3 text-right">COGS</th>
+                  <th class="px-4 py-3 text-right">Gross Profit</th>
+                  <th class="px-4 py-3 text-right">AOV</th>
+                  <th class="px-4 py-3 text-right">Freq/Mo</th>
+                  <th class="px-4 py-3 text-right">CLV (Hist.)</th>
+                  <th class="px-4 py-3 text-right font-bold text-blue-700">CLV (Pred.)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                <tr v-for="r in filteredCustomers" :key="r.customer" @click="selectedCustomer = r" class="hover:bg-gray-50 cursor-pointer">
+                  <td class="px-4 py-2.5 font-medium text-gray-900">{{ r.customer }}</td>
+                  <td class="px-4 py-2.5 text-right">{{ r.orders }}</td>
+                  <td class="px-4 py-2.5 text-right">{{ fmtVND(r.revenue) }}</td>
+                  <td class="px-4 py-2.5 text-right text-gray-500">{{ fmtVND(r.cogs) }}</td>
+                  <td class="px-4 py-2.5 text-right font-medium text-emerald-700">{{ fmtVND(r.gross_profit) }}</td>
+                  <td class="px-4 py-2.5 text-right">{{ fmtVND(r.aov) }}</td>
+                  <td class="px-4 py-2.5 text-right">{{ Number(r.freq || 0).toFixed(2) }}</td>
+                  <td class="px-4 py-2.5 text-right">{{ fmtVND(r.clv_hist) }}</td>
+                  <td class="px-4 py-2.5 text-right font-semibold text-blue-700">{{ fmtVND(r.clv_pred) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </template>
+
+      <!-- TAB 3: COST TO SERVE -->
+      <template v-if="activeTab === 'cts'">
+        <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <div class="p-4 border-b border-gray-200">
+            <input v-model="searchQuery" type="text" placeholder="Search customer name..." class="w-64 border border-gray-200 rounded px-3 py-1.5 text-xs" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-xs text-left">
+              <thead class="bg-gray-50 text-gray-500 uppercase border-b border-gray-200">
+                <tr>
+                  <th class="px-4 py-3">Customer</th>
+                  <th class="px-4 py-3 text-right">Orders</th>
+                  <th class="px-4 py-3 text-right">Revenue</th>
+                  <th class="px-4 py-3 text-right">Gross Profit</th>
+                  <th class="px-4 py-3 text-right text-amber-700">Cost to Serve (CTS)</th>
+                  <th class="px-4 py-3 text-right">CTS %</th>
+                  <th class="px-4 py-3 text-right font-bold">Net Profit</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                <tr v-for="r in filteredCustomers" :key="r.customer" @click="selectedCustomer = r" class="hover:bg-gray-50 cursor-pointer">
+                  <td class="px-4 py-2.5 font-medium text-gray-900">{{ r.customer }}</td>
+                  <td class="px-4 py-2.5 text-right">{{ r.orders }}</td>
+                  <td class="px-4 py-2.5 text-right">{{ fmtVND(r.revenue) }}</td>
+                  <td class="px-4 py-2.5 text-right">{{ fmtVND(r.gross_profit) }}</td>
+                  <td class="px-4 py-2.5 text-right text-amber-700 font-medium">{{ fmtVND(r.cts) }}</td>
+                  <td class="px-4 py-2.5 text-right">{{ fmtPct(r.cts_pct) }}</td>
+                  <td class="px-4 py-2.5 text-right font-semibold" :class="r.net_profit >= 0 ? 'text-emerald-700' : 'text-red-600'">
+                    {{ fmtVND(r.net_profit) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </template>
+
+      <!-- TAB 4: CAC & ABC -->
+      <template v-if="activeTab === 'cac_abc'">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <div class="px-4 py-3 border-b border-gray-200 font-semibold text-sm">CAC by Acquisition Channel</div>
+            <table class="min-w-full text-xs text-left">
+              <thead class="bg-gray-50 text-gray-500 uppercase border-b border-gray-200">
+                <tr>
+                  <th class="px-4 py-2.5">Channel</th>
+                  <th class="px-4 py-2.5 text-right">Marketing Spend</th>
+                  <th class="px-4 py-2.5 text-right">New Customers</th>
+                  <th class="px-4 py-2.5 text-right font-bold text-blue-700">CAC</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                <tr v-for="r in data.cac" :key="r.channel">
+                  <td class="px-4 py-2.5 font-medium">{{ r.channel }}</td>
+                  <td class="px-4 py-2.5 text-right">{{ fmtVND(r.marketing_cost) }}</td>
+                  <td class="px-4 py-2.5 text-right">{{ r.new_customers }}</td>
+                  <td class="px-4 py-2.5 text-right font-semibold text-blue-700">{{ fmtVND(r.cac) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <div class="px-4 py-3 border-b border-gray-200 font-semibold text-sm">ABC Activity Cost Drivers</div>
+            <table class="min-w-full text-xs text-left">
+              <thead class="bg-gray-50 text-gray-500 uppercase border-b border-gray-200">
+                <tr>
+                  <th class="px-4 py-2.5">Activity</th>
+                  <th class="px-4 py-2.5">Driver</th>
+                  <th class="px-4 py-2.5 text-right">Total Cost</th>
+                  <th class="px-4 py-2.5 text-right">Driver Rate</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                <tr v-for="r in data.abc" :key="r.activity">
+                  <td class="px-4 py-2.5 font-medium">{{ r.activity }}</td>
+                  <td class="px-4 py-2.5 text-gray-500">{{ r.driver }}</td>
+                  <td class="px-4 py-2.5 text-right">{{ fmtVND(r.total_cost) }}</td>
+                  <td class="px-4 py-2.5 text-right font-semibold text-amber-700">{{ fmtVND(r.rate) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </template>
+
+      <!-- TAB 5: COST ENTRIES -->
+      <template v-if="activeTab === 'entries'">
+        <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <div class="p-4 border-b border-gray-200 flex justify-between items-center">
+            <div class="text-sm font-semibold">Latest Cost Entries (Ledger)</div>
+            <button @click="showCostModal = true" class="px-3 py-1.5 text-xs font-medium rounded-md bg-gray-900 text-white hover:bg-gray-800">+ Add Entry</button>
+          </div>
+          <table class="min-w-full text-xs text-left">
+            <thead class="bg-gray-50 text-gray-500 uppercase border-b border-gray-200">
+              <tr>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Type</th>
+                <th class="px-4 py-3">Activity</th>
+                <th class="px-4 py-3">Channel</th>
+                <th class="px-4 py-3 text-right">Amount</th>
+                <th class="px-4 py-3">Description</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              <tr v-for="e in data.cost_entries" :key="e.name">
+                <td class="px-4 py-2.5 text-gray-600">{{ e.posting_date }}</td>
+                <td class="px-4 py-2.5 font-medium">{{ e.cost_type }}</td>
+                <td class="px-4 py-2.5">{{ e.activity }}</td>
+                <td class="px-4 py-2.5 text-gray-500">{{ e.channel || '-' }}</td>
+                <td class="px-4 py-2.5 text-right font-semibold">{{ fmtVND(e.amount) }}</td>
+                <td class="px-4 py-2.5 text-gray-500 truncate max-w-xs">{{ e.description || '-' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+    </main>
+  </div>
+
+  <!-- CUSTOMER 360 DRAWER -->
+  <div v-if="selectedCustomer" class="fixed inset-0 z-40 flex justify-end bg-black/30" @click.self="selectedCustomer = null">
+    <div class="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+      <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-gray-400">Customer 360 Financial Profile</div>
+          <h3 class="text-base font-semibold text-gray-900">{{ selectedCustomer.customer }}</h3>
+        </div>
+        <button @click="selectedCustomer = null" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+      </div>
+      <div class="p-5 flex-1 overflow-y-auto space-y-4 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 rounded-lg bg-gray-50 border border-gray-200">
+            <div class="text-gray-500">Revenue</div>
+            <div class="mt-1 text-base font-bold text-gray-900">{{ fmtVND(selectedCustomer.revenue) }}</div>
+          </div>
+          <div class="p-3 rounded-lg bg-gray-50 border border-gray-200">
+            <div class="text-gray-500">Net Profit</div>
+            <div class="mt-1 text-base font-bold text-emerald-700">{{ fmtVND(selectedCustomer.net_profit) }}</div>
+          </div>
+          <div class="p-3 rounded-lg bg-gray-50 border border-gray-200">
+            <div class="text-gray-500">Cost to Serve</div>
+            <div class="mt-1 text-base font-bold text-amber-700">{{ fmtVND(selectedCustomer.cts) }}</div>
+          </div>
+          <div class="p-3 rounded-lg bg-gray-50 border border-gray-200">
+            <div class="text-gray-500">Predicted CLV</div>
+            <div class="mt-1 text-base font-bold text-blue-700">{{ fmtVND(selectedCustomer.clv_pred) }}</div>
+          </div>
+        </div>
+        <div class="border border-gray-200 rounded-lg divide-y divide-gray-100">
+          <div class="px-3 py-2 flex justify-between"><span class="text-gray-500">Orders</span><span class="font-medium">{{ selectedCustomer.orders }}</span></div>
+          <div class="px-3 py-2 flex justify-between"><span class="text-gray-500">AOV</span><span class="font-medium">{{ fmtVND(selectedCustomer.aov) }}</span></div>
+          <div class="px-3 py-2 flex justify-between"><span class="text-gray-500">COGS</span><span class="font-medium">{{ fmtVND(selectedCustomer.cogs) }}</span></div>
+          <div class="px-3 py-2 flex justify-between"><span class="text-gray-500">Gross Profit</span><span class="font-medium">{{ fmtVND(selectedCustomer.gross_profit) }}</span></div>
+          <div class="px-3 py-2 flex justify-between"><span class="text-gray-500">CTS % of Revenue</span><span class="font-medium">{{ fmtPct(selectedCustomer.cts_pct) }}</span></div>
+          <div class="px-3 py-2 flex justify-between"><span class="text-gray-500">First Order</span><span class="font-medium">{{ selectedCustomer.first_order }}</span></div>
+          <div class="px-3 py-2 flex justify-between"><span class="text-gray-500">Last Order</span><span class="font-medium">{{ selectedCustomer.last_order }}</span></div>
+        </div>
+      </div>
+      <div class="p-4 border-t border-gray-200">
+        <a :href="'/crm/contacts/' + encodeURIComponent(selectedCustomer.customer)" class="block text-center px-3 py-2 rounded-md bg-gray-900 text-white text-xs font-medium hover:bg-gray-800">
+          Open in Frappe CRM Contacts
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NEW COST ENTRY -->
+  <div v-if="showCostModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="showCostModal = false">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md border border-gray-200 p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="text-sm font-semibold">New Cost Entry</h3>
+        <button @click="showCostModal = false" class="text-gray-400 hover:text-gray-700 text-lg">&times;</button>
+      </div>
+      <form @submit.prevent="submitCostEntry" class="space-y-3">
+        <div>
+          <label class="block text-gray-600 mb-1">Posting Date</label>
+          <input type="date" v-model="newEntry.posting_date" required class="w-full border rounded px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-gray-600 mb-1">Cost Type</label>
+            <select v-model="newEntry.cost_type" class="w-full border rounded px-3 py-2">
+              <option value="Marketing">Marketing</option>
+              <option value="Operations">Operations</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-gray-600 mb-1">Activity</label>
+            <select v-model="newEntry.activity" class="w-full border rounded px-3 py-2">
+              <option value="Advertising">Advertising</option>
+              <option value="Promotion">Promotion</option>
+              <option value="Order Processing">Order Processing</option>
+              <option value="Shipping">Shipping</option>
+              <option value="Customer Support">Customer Support</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-gray-600 mb-1">Channel</label>
+            <select v-model="newEntry.channel" class="w-full border rounded px-3 py-2">
+              <option value="">(None)</option>
+              <option value="WooCommerce">WooCommerce</option>
+              <option value="POS">POS</option>
+              <option value="Manual">Manual</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-gray-600 mb-1">Amount (VND)</label>
+            <input type="number" min="0" step="1000" v-model.number="newEntry.amount" required class="w-full border rounded px-3 py-2" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t">
+          <button type="button" @click="showCostModal = false" class="px-3 py-2 border rounded">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-gray-900 text-white rounded font-medium">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
+
+createApp({
+  setup() {
+    const boot = window.APP_BOOT || {};
+    const activeTab = ref("overview");
+    const loading = ref(false);
+    const searchQuery = ref("");
+    const selectedCustomer = ref(null);
+    const showCostModal = ref(false);
+
+    const filters = ref({ from_date: "", to_date: "", channel: "", payment_status: "Paid", lifetime_months: 12 });
+    const newEntry = ref({ posting_date: new Date().toISOString().slice(0, 10), cost_type: "Marketing", activity: "Advertising", channel: "WooCommerce", amount: 5000000, description: "" });
+
+    const data = ref({
+      kpis: {}, crm_stats: {}, abc: [], cac: [], cts: [], clv: [], customers: [], monthly_trend: [], cost_entries: []
+    });
+
+    const customerChartRef = ref(null);
+    const abcChartRef = ref(null);
+    const cacChartRef = ref(null);
+    const trendChartRef = ref(null);
+    const charts = {};
+
+    const navItems = [
+      { id: "overview", label: "Overview Dashboard" },
+      { id: "clv", label: "Customer CLV" },
+      { id: "cts", label: "Cost to Serve (CTS)" },
+      { id: "cac_abc", label: "CAC & ABC Costing" },
+      { id: "entries", label: "Cost Entries" },
+    ];
+
+    const currentTitle = computed(() => {
+      const titles = { overview: "Cost & CLV Analytics Dashboard", clv: "Customer Lifetime Value", cts: "Cost to Serve & Profitability", cac_abc: "CAC by Channel & ABC Activities", entries: "Cost Entries Ledger" };
+      return titles[activeTab.value] || "Analytics";
+    });
+
+    const filteredCustomers = computed(() => {
+      const q = searchQuery.value.trim().toLowerCase();
+      if (!q) return data.value.customers;
+      return data.value.customers.filter(c => String(c.customer || "").toLowerCase().includes(q));
+    });
+
+    function fmtVND(n) { return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Number(n || 0)) + " VND"; }
+    function fmtCompact(n) {
+      const val = Number(n || 0);
+      if (Math.abs(val) >= 1e9) return (val / 1e9).toFixed(2) + "B VND";
+      if (Math.abs(val) >= 1e6) return (val / 1e6).toFixed(1) + "M VND";
+      return fmtVND(val);
+    }
+    function fmtPct(n) { return Number(n || 0).toFixed(1) + "%"; }
+
+    function renderCharts() {
+      if (activeTab.value !== "overview") return;
+      Object.keys(charts).forEach(k => { if (charts[k]) charts[k].destroy(); });
+
+      if (customerChartRef.value) {
+        const top10 = data.value.customers.slice(0, 10);
+        charts.cust = new Chart(customerChartRef.value, {
+          type: "bar",
+          data: {
+            labels: top10.map(r => String(r.customer).slice(0, 12)),
+            datasets: [
+              { label: "Revenue", data: top10.map(r => r.revenue), backgroundColor: "#111827" },
+              { label: "Net Profit", data: top10.map(r => r.net_profit), backgroundColor: "#10B981" },
+              { label: "CTS", data: top10.map(r => r.cts), backgroundColor: "#F59E0B" },
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
+
+      if (abcChartRef.value) {
+        charts.abc = new Chart(abcChartRef.value, {
+          type: "doughnut",
+          data: {
+            labels: data.value.abc.map(r => r.activity),
+            datasets: [{ data: data.value.abc.map(r => r.total_cost), backgroundColor: ["#111827","#2563EB","#F59E0B","#10B981","#8B5CF6","#EC4899"] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, cutout: "60%" }
+        });
+      }
+
+      if (cacChartRef.value) {
+        charts.cac = new Chart(cacChartRef.value, {
+          type: "bar",
+          data: {
+            labels: data.value.cac.map(r => r.channel),
+            datasets: [{ label: "CAC (VND)", data: data.value.cac.map(r => r.cac), backgroundColor: "#2563EB" }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
+
+      if (trendChartRef.value) {
+        charts.trend = new Chart(trendChartRef.value, {
+          type: "line",
+          data: {
+            labels: data.value.monthly_trend.map(r => r.month),
+            datasets: [
+              { label: "Marketing", data: data.value.monthly_trend.map(r => r.Marketing), borderColor: "#2563EB" },
+              { label: "Operations", data: data.value.monthly_trend.map(r => r.Operations), borderColor: "#F59E0B" }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
+    }
+
+    async function loadData() {
+      loading.value = true;
+      try {
+        const q = encodeURIComponent(JSON.stringify(filters.value));
+        const res = await fetch(`/api/method/hasaki_reporting.dashboard_api.get_cost_analytics?filters=${q}`, { credentials: "same-origin" });
+        const json = await res.json();
+        if (json.message) {
+          data.value = json.message;
+          await nextTick();
+          renderCharts();
+        }
+      } finally {
+        loading.value = false;
+      }
+    }
+
+    function switchTab(id) {
+      activeTab.value = id;
+      if (id === "overview") nextTick(() => renderCharts());
+    }
+
+    function resetFilters() {
+      filters.value = { from_date: "", to_date: "", channel: "", payment_status: "Paid", lifetime_months: 12 };
+      loadData();
+    }
+
+    async function submitCostEntry() {
+      await fetch("/api/method/hasaki_reporting.dashboard_api.create_cost_entry", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": boot.csrfToken },
+        body: JSON.stringify(newEntry.value)
+      });
+      showCostModal.value = false;
+      await loadData();
+    }
+
+    function exportCSV() {
+      const rows = data.value.customers;
+      if (!rows.length) return;
+      const headers = Object.keys(rows[0]);
+      const csv = [headers.join(","), ...rows.map(r => headers.map(h => JSON.stringify(r[h] ?? "")).join(","))].join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = "hasaki_customer_clv.csv";
+      a.click();
+    }
+
+    onMounted(() => loadData());
+    return {
+      boot, activeTab, loading, searchQuery, selectedCustomer, showCostModal,
+      filters, newEntry, data, navItems, currentTitle, filteredCustomers,
+      customerChartRef, abcChartRef, cacChartRef, trendChartRef,
+      fmtVND, fmtCompact, fmtPct, switchTab, resetFilters, submitCostEntry, exportCSV, loadData
+    };
+  }
+}).mount("#app");
+</script>
+{% endraw %}
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+ "actions": [],
+ "autoname": "format:HSK-VUSE-{#####}",
+ "creation": "2026-11-27 00:00:00",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["voucher", "customer", "order", "used_on", "order_total", "discount_applied"],
+ "fields": [
+  {"fieldname": "voucher", "fieldtype": "Link", "in_list_view": 1, "in_standard_filter": 1, "label": "Voucher", "options": "HSK Voucher", "reqd": 1},
+  {"fieldname": "customer", "fieldtype": "Link", "in_list_view": 1, "label": "Customer", "options": "Contact", "read_only": 1},
+  {"fieldname": "order", "fieldtype": "Link", "in_list_view": 1, "label": "Order", "options": "HSK Order"},
+  {"fieldname": "used_on", "fieldtype": "Datetime", "label": "Used On", "default": "Now"},
+  {"fieldname": "order_total", "fieldtype": "Currency", "label": "Order Total (VND)"},
+  {"fieldname": "discount_applied", "fieldtype": "Currency", "in_list_view": 1, "label": "Discount Applied (VND)"}
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-27 00:00:00",
+ "modified_by": "Administrator",
+ "module": "Hasaki Reporting",
+ "name": "HSK Voucher Usage",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [{"create": 1, "delete": 1, "email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1}],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
