@@ -17,3 +17,8 @@ def sync_messenger_indexes():
 def migrate_social_inbox():
     sync_optional_link()
     sync_messenger_indexes()
+    from hasaki_social_inbox.crm02_setup import migrate
+    migrate()
+
+    from hasaki_social_inbox.business_setup import migrate as migrate_business
+    migrate_business()

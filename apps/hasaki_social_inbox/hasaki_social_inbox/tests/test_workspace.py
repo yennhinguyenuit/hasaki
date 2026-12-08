@@ -18,7 +18,7 @@ class WorkspaceTests(unittest.TestCase):
 
     def save_customer(self,**kwargs):
         args={'conversation':self.doc.name,'first_name':'TEST - DEMO UI '+self.peer,
-            'email':self.peer+'@hasaki.example','identity_confirmed':1,'manual_owner':'Administrator'}
+            'email':self.peer+'@hasaki.example','identity_confirmed':1,'manual_owner':''}
         args.update(kwargs)
         with patch.object(s,'inbound_transaction',return_value=nullcontext()):return ws.save_customer(**args)
 

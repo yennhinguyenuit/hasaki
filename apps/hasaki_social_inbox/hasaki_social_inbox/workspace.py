@@ -7,6 +7,7 @@ import json
 import re
 from html import unescape
 import frappe
+from frappe.core.doctype.comment.comment import get_document_comments
 from frappe.utils import get_datetime, now_datetime, validate_email_address
 from hasaki_social_inbox import services as s, commerce as c, workflow as w
 from hasaki_social_inbox.permissions import require_staff, manager, app_permission
@@ -25,16 +26,23 @@ def customer_card(doc):
     lead = readable('CRM Lead', doc.lead)
     deal = readable('CRM Deal', doc.deal)
     source = contact or lead or deal
-    profile=profiles.load(doc.name) if doc.get('name') and doc.get('platform')=='Facebook' else {}
+    profile=profiles.load(doc.name) if doc.get('name') and (doc.get('platform')=='Facebook' or (frappe.conf.get('hasaki_messenger_sales_flow') and doc.get('platform')=='Demo')) else {}
     crm_name=((source.get('full_name') or source.get('lead_name') or
             ' '.join(filter(None,(source.get('first_name'),source.get('last_name'))))) if source else '')
+    from hasaki_social_inbox import business_policy as policy
+    if ((policy.enabled() or frappe.conf.get('hasaki_messenger_sales_flow')) and doc.get('platform')=='Facebook') or (frappe.conf.get('hasaki_messenger_sales_flow') and doc.get('platform')=='Demo' and profile.get('facebook_name')):
+        display_name=profile.get('facebook_name') or 'Khách Messenger'
+    elif policy.enabled() and doc.get('platform')=='Demo':
+        from hasaki_social_inbox.business import identity_name
+        display_name=(crm_name if crm_name and not crm_name.upper().startswith(('TEST','DEMO','READY')) else identity_name(doc))
+    else:display_name=profile.get('manual_name') or profile.get('facebook_name') or crm_name or 'Khách Messenger'
     return {
         'name': contact.name if contact else None,
-        'display_name':profile.get('manual_name') or profile.get('facebook_name') or crm_name or 'Khách Messenger',
+        'display_name':display_name,
         'crm_name':crm_name,
         'facebook_name':profile.get('facebook_name',''),
         'staff_name':profile.get('manual_name',''),
-        'name_source':'staff' if profile.get('manual_name') else 'facebook' if profile.get('facebook_name') else 'crm' if crm_name else 'unknown',
+        'name_source':'facebook' if frappe.conf.get('hasaki_messenger_sales_flow') and profile.get('facebook_name') else 'staff' if profile.get('manual_name') else 'facebook' if profile.get('facebook_name') else 'crm' if crm_name else 'unknown',
         'first_name': source.get('first_name') if source else '',
         'last_name': source.get('last_name') if source else '',
         'email': (source.get('email_id') or source.get('email')) if source else '',
@@ -98,11 +106,15 @@ def list_projection(mode='Live'):
         row['unread_count'] = sum(1 for msg in msgs if msg.direction == 'Inbound' and (not seen or get_datetime(msg.sent_at) > get_datetime(seen)))
         user = readable('User', row.assigned_to)
         row['agent_name'] = user.full_name if user else None
+        from hasaki_social_inbox.business_policy import redact_links
+        redact_links(row)
     return rows
 
 
 @frappe.whitelist(methods=['GET'])
 def inbox(search='', tab='all', mode='Live', assigned_to=''):
+    from hasaki_social_inbox.social_roles import require_chat
+    require_chat()
     if not isinstance(search, str) or len(search) > 100:
         c.fail('Invalid search')
     if tab not in ('all','unread','active','resolved'):
@@ -141,15 +153,26 @@ def mark_read(conversation, last_message):
 
 @frappe.whitelist(methods=['GET'])
 def detail(conversation):
+    from hasaki_social_inbox.social_roles import require_chat
+    require_chat()
     value = s.history('Facebook', conversation)
     doc = frappe._dict(value['conversation'])
+    value['can_write'] = bool(frappe.has_permission(s.CONVERSATION,'write',conversation))
     value['customer_info'] = customer_card(doc)
+    from hasaki_social_inbox import business_policy
+    value['capabilities']=business_policy.capabilities()
+    value['restricted_links']=[f for f,dt in [('customer','Contact'),('lead','CRM Lead'),('deal','CRM Deal')] if doc.get(f) and not frappe.has_permission(dt,'read',doc.get(f))] if business_policy.enabled() else []
+    value['conversation']['assigned_to_name']=frappe.db.get_value('User',doc.assigned_to,'full_name') if doc.assigned_to else ''
     from hasaki_social_inbox import profiles
     value['profile_status']=profiles.status(doc.name) if doc.platform=='Facebook' else 'not_available'
-    value['workflow'] = w.summary(conversation) if doc.status != 'Closed' else {'lead':None,'deal':None,'quotes':[],'tasks':[]}
+    value['workflow'] = w.summary(conversation)
+    from hasaki_social_inbox import crm02
+    value['crm02']=crm02.summary(conversation)
+    if value['crm02'].get('enrolled'):
+        value['workflow']['tasks']=[t for t in value['workflow'].get('tasks',[]) if not crm02.task_metadata(t['name'])]+value['crm02']['tasks']
     value['orders'] = frappe.get_list('HSK Order', filters={'customer':doc.customer,
         'integration_key':['like', c.order_prefix(doc)+'%']},
-        fields=['name','status','payment_status','grand_total','order_date','modified'],
+        fields=['name','lead','status','payment_status','grand_total','order_date','modified'],
         order_by='creation desc',page_length=30) if doc.customer else []
     for row in value['orders']:row['modified']=str(row.modified)
     value['notes'] = []
@@ -159,19 +182,27 @@ def detail(conversation):
         if ref:
             refs.append((ref.doctype,ref.name))
     for dt,name in refs:
-            notes = frappe.get_list('Comment', filters={'reference_doctype':dt,'reference_name':name,
-                'subject':'HSK CRM02 '+doc.name}, fields=['name','content','creation','owner'],order_by='creation desc',page_length=20)
+            notes = get_document_comments(dt,name,fields=['name','content','creation','owner'],
+                extra_filters=[['subject','=','HSK CRM02 '+doc.name]],order_by='creation desc',page_length=20)
             value['notes'].extend([{'name':n.name,'text':unescape(re.sub('<[^>]+>', ' ', n.content or '')),
                 'created_at':n.creation} for n in notes])
     value['notes'].sort(key=lambda n:str(n['created_at']),reverse=True)
     value['customer_orders']=frappe.get_list('HSK Order',filters={'customer':doc.customer},
         fields=['name','order_date','status','payment_status','grand_total','source_channel','source_store'],
         order_by='order_date desc,creation desc',page_length=10) if doc.customer and readable('Contact',doc.customer) else []
+    if business_policy.enabled():
+        if business_policy.persona()=='marketing':value['notes']=[]
+        business_policy.redact_links(value['conversation'])
+        if not business_policy.technical():
+            for key in ('external_user_id','external_conversation_id','conversation_key'):
+                value['conversation'].pop(key,None)
     return value
 
 
 @frappe.whitelist(methods=['GET'])
 def order_detail(conversation, order):
+    from hasaki_social_inbox import business_policy as policy
+    if policy.enabled(): policy.require('order_read')
     doc = s.get_conversation('Facebook', conversation)
     row = c.linked_order(doc, order)
     return order_projection(doc,row)
@@ -198,11 +229,16 @@ def order_projection(doc,row):
     data['outstanding_total']=str(max(Decimal(0),Decimal(str(row.grand_total))-paid))
     data['customer_info'] = customer_card(doc)
     data['is_test'] = c.test_order(row)
+    data['source_label']='Messenger' if (row.integration_key or '').startswith('social:') else row.source_store
+    from hasaki_social_inbox import crm02
+    data['delivery_result']=crm02.delivery(row.name) if crm02.social_order(row) else {}
+    data['can_deliver']=social_role_is_warehouse()
+    data['can_reconcile']=crm02.finance()
     from hasaki_social_inbox.payments import records
     data['payment_confirmations']=records('Confirmation',row.name)
     for confirmation in data['payment_confirmations']:
         confirmation['order']=row.name
-        key=s.key('Facebook',doc.get('provider_account_id') or (frappe.db.get_value(s.CONVERSATION,doc.name,'provider_account_id') if doc.get('name') else ''),'Outbound',doc.get('name'),s.key('payment-receipt',confirmation['request_id'])[:32])
+        key=s.key(doc.get('platform') or 'Facebook',doc.get('provider_account_id') or (frappe.db.get_value(s.CONVERSATION,doc.name,'provider_account_id') if doc.get('name') else ''),'Outbound',doc.get('name'),s.key('payment-receipt',confirmation['request_id'])[:32])
         confirmation['delivery_status']=frappe.db.get_value(s.MESSAGE,key,'delivery_status') if frappe.db.exists(s.MESSAGE,key) else None
     # Shared Order currently has no shipping-address snapshot or carrier field.
     data['shipping_address'] = None
@@ -211,33 +247,71 @@ def order_projection(doc,row):
     shipping=snapshot(row.name)
     data.update({k:shipping.get(k) for k in ('shipping_address','shipping_method','shipping_note')})
     data['shipping_version']=shipping.get('version','')
+    from hasaki_social_inbox import social_flow
+    if social_flow.record(row.name):
+        data['flow_managed']=True
+        data['payment_method']=social_flow.method(row.name)
+        data['waiting_payment']=not social_flow.ready(row)
+        data['recipient_name']=shipping.get('recipient_name')
+        data['recipient_phone']=shipping.get('recipient_phone')
+        from hasaki_social_inbox.commerce_notifications import history
+        data['flow_notifications']=history(row.name)
     return data
 
 
 @frappe.whitelist(methods=['GET'])
 def order_record(order):
     require_staff()
+    from hasaki_social_inbox import business_policy as policy
+    if policy.enabled(): policy.require('order_read')
     row=frappe.get_doc('HSK Order',order);row.check_permission('read')
-    match=re.fullmatch(r'social:messenger:([a-f0-9]{64}):[a-f0-9]{32}',row.integration_key or '')
+    from hasaki_social_inbox import social_flow
+    if social_flow.enabled() and social_flow.roles.persona()=='warehouse':return social_flow.delivery_projection(row)
+    if policy.enabled() and policy.persona()=='warehouse':return fulfillment_projection(row)
+    match=re.fullmatch(r'social:(?:messenger|demo):([a-f0-9]{64}):[a-f0-9]{32}',row.integration_key or '')
     if match:
-        doc=s.get_conversation('Facebook',match.group(1));c.linked_order(doc,row.name)
+        linked=frappe.get_doc(s.CONVERSATION,match.group(1))
+        doc=linked if frappe.has_permission(s.CONVERSATION,'read',doc=linked) else frappe._dict(customer=row.customer,lead=row.lead,deal=row.deal)
+        if doc.get('name'):c.linked_order(doc,row.name)
     else:
         doc=frappe._dict(customer=row.customer,lead=row.lead,deal=row.deal)
     data=order_projection(doc,row)
-    data['conversation']=match.group(1) if match else None
+    data['conversation']=match.group(1) if match and doc.get('name') else None
+    data['capabilities']=policy.capabilities()
+    policy.redact_links(data)
     return data
 
 
 @frappe.whitelist(methods=['GET'])
-def order_list(search='',status=''):
+def order_list(search='',status='',view=''):
     require_staff()
+    from hasaki_social_inbox import business_policy as policy
+    if policy.enabled(): policy.require('order_read')
     if not isinstance(search,str) or len(search)>100:c.fail('Invalid order search')
+    if view not in ('','delivery','payments'):c.fail('Chế độ xem đơn hàng không hợp lệ.')
+    if policy.enabled() and view:policy.require('fulfill' if view=='delivery' else 'reconcile')
     filters={}
+    if view:filters['integration_key']=['like','social:%']
+    if view=='delivery' and not status:filters['status']='Shipping'
+    if view=='payments':filters.update(payment_status=['!=','Paid'],status=['!=','Cancelled'])
     if status:
         if status not in w.ORDER_NEXT:c.fail('Invalid order status')
         filters['status']=status
-    return frappe.get_list('HSK Order',filters=filters,or_filters={f:['like','%'+search+'%'] for f in ('name','source_store','guest_full_name')},
+    result=frappe.get_list('HSK Order',filters=filters,or_filters={f:['like','%'+search+'%'] for f in ('name','source_store','guest_full_name')},
         fields=['name','customer','order_date','status','payment_status','grand_total','source_store'],order_by='order_date desc',page_length=100)
+    if policy.enabled():
+        for item in result:
+            recipient=frappe.db.get_value('Contact',item.customer,'full_name') if item.customer else ''
+            item['customer_name']=recipient or 'Khách hàng'
+            if policy.persona()=='warehouse':item['customer']=None
+            else:policy.redact_links(item)
+    from hasaki_social_inbox import social_flow
+    if social_flow.enabled() and social_flow.roles.persona()=='warehouse':
+        for item in result:
+            shipping=__import__('hasaki_social_inbox.fulfilment',fromlist=['snapshot']).snapshot(item.name)
+            item['customer_name']=shipping.get('recipient_name') or 'Người nhận';item['customer']=None
+    for item in result:item['source_label']='Messenger' if str(item.source_store or '').startswith('Messenger') else item.source_store
+    return result
 
 
 @frappe.whitelist(methods=['GET'])
@@ -246,9 +320,14 @@ def bootstrap():
     from hasaki_social_inbox.adapters import config
     from hasaki_social_inbox.provider_health import sending_error
     result['send_error']=sending_error(config('Facebook'))
+    result['server_time']=str(now_datetime())
     result['user']=frappe.session.user
     result['full_name']=frappe.db.get_value('User',frappe.session.user,'full_name')
+    from hasaki_social_inbox import business_policy
+    result['capabilities']=business_policy.capabilities()
     result['agents']=lookup('User') if manager() else []
+    if business_policy.enabled():
+        for agent in result['agents']:agent['business_role']=business_policy.persona(agent['name'])
     result['available_staff_count']=len(w.eligible_users())
     return result
 
@@ -270,8 +349,10 @@ def product_record(conversation,product):
 
 @frappe.whitelist(methods=['POST'])
 def send_product(conversation,product,request_id):
+    from hasaki_social_inbox.social_roles import require_chat
+    require_chat()
     doc=c.context(conversation)
-    if doc.platform!='Facebook':c.fail('Product sending requires a Messenger conversation')
+    if doc.platform not in ('Facebook','Demo'):c.fail('Product sending requires a Messenger conversation')
     item=frappe.get_doc('CRM Product',product);item.check_permission('read')
     if item.disabled:c.fail('Product is disabled')
     content='\n'.join(filter(None,(item.product_name,item.custom_benefits,item.custom_usage_instructions,
@@ -291,6 +372,9 @@ def send_product(conversation,product,request_id):
 @frappe.whitelist(methods=['GET'])
 def lookup(doctype, search=''):
     require_staff()
+    from hasaki_social_inbox import business_policy as policy
+    if policy.enabled() and doctype in ('Contact','CRM Lead','CRM Deal'):
+        policy.require({'Contact':'contact','CRM Lead':'lead','CRM Deal':'deal'}[doctype])
     if doctype not in ('Contact','CRM Lead','CRM Deal','User') or not isinstance(search,str) or len(search)>100:
         c.fail('Unsupported lookup')
     if doctype=='User' and not manager():frappe.throw('Manager permission required',frappe.PermissionError)
@@ -320,9 +404,20 @@ def save_customer(conversation, first_name='', last_name='', email='', phone='',
     if action!='link':first_name,last_name,email,phone=validate_identity(first_name,last_name,email,phone)
     with s.inbound_transaction('Facebook'):
         doc=w.active(conversation,'Facebook',True)
+        from hasaki_social_inbox import business_policy as policy
+        if not policy.enabled() and doc.platform=='Demo' and action in ('create','create_lead','create_contact','edit') and not str(first_name).upper().startswith(('TEST - DEMO','TEST – DEMO')):
+            first_name='TEST - DEMO '+first_name[:80]
+        if policy.enabled():
+            policy.require('intake' if action=='create_lead' else 'contact')
+        if action=='create_lead' and policy.enabled():
+            from hasaki_social_inbox.business import _new_lead
+            created=_new_lead(doc,first_name);created.last_name=last_name;created.email=email or None;created.mobile_no=phone or None;created.save()
+            return {'lead':created.name,'contact':doc.customer,'duplicate':False,'conversation_access':True}
         if action=='create_lead':
             result=w._create_lead(doc.name,first_name,last_name,email,phone,'Facebook',manual_owner)
-            return {'contact':doc.customer,'lead':result['lead'],'duplicate':result['duplicate']}
+            doc.reload()
+            return {'contact':doc.customer,'lead':result['lead'],'duplicate':result['duplicate'],
+                'conversation_access':bool(frappe.has_permission(s.CONVERSATION,'read',doc))}
         if action=='create' and doc.customer:
             # Successful retry returns the existing pair, never creates a second master.
             if not doc.lead:c.fail('Link the existing Lead before continuing')
@@ -379,9 +474,16 @@ def save_customer(conversation, first_name='', last_name='', email='', phone='',
                 'email_ids':[{'email_id':email,'is_primary':1}] if email else [],
                 'phone_nos':[{'phone':phone,'is_primary_mobile_no':1}] if phone else []})
             customer.insert()
+            if policy.enabled() and doc.platform=='Demo':
+                from hasaki_social_inbox.business import mark_demo_identity
+                mark_demo_identity(doc,'Contact',customer.name)
             doc.customer=customer.name;s.internal(doc).save(ignore_permissions=True)
             if action!='create_contact':w._create_lead(doc.name,first_name,last_name,email,phone,'Facebook',manual_owner)
-        return {'contact':customer.name if customer else None,'lead':doc.lead or frappe.db.get_value(s.CONVERSATION,doc.name,'lead'),'duplicate':False}
+        doc.reload()
+        from hasaki_social_inbox.crm02 import sync_profile_links
+        sync_profile_links(doc)
+        return {'contact':customer.name if customer else None,'lead':doc.lead,'duplicate':False,
+            'conversation_access':bool(frappe.has_permission(s.CONVERSATION,'read',doc))}
 
 
 @frappe.whitelist(methods=['POST'])
@@ -404,6 +506,8 @@ def add_consultation_note(conversation,note,request_id):
 
 @frappe.whitelist(methods=['POST'])
 def checkout(conversation,items,preview_token,request_id,identity_confirmed=0,shipping_total=0):
+    from hasaki_social_inbox import business_policy as policy
+    if policy.enabled() and not policy.technical(): c.fail('Sử dụng Xác nhận chốt đơn từ báo giá đã được khách đồng ý.')
     with s.inbound_transaction('Facebook'):
         doc=c.context(conversation,lock=True)
         if not doc.lead:c.fail('Save the customer and Lead before confirming an order')
@@ -412,3 +516,35 @@ def checkout(conversation,items,preview_token,request_id,identity_confirmed=0,sh
         payment=c._create_pending_payment(conversation,result['order'],identity_confirmed)
         result['payment']=payment['payment']
         return result
+
+
+def fulfillment_projection(row):
+    """Purpose-scoped delivery snapshot. No CRM IDs, messages, skin or receipts."""
+    from hasaki_social_inbox import business as x, crm02 as b, business_policy as p
+    from hasaki_social_inbox.fulfilment import snapshot
+    from contextlib import nullcontext
+    actionable=bool(b.social_order(row))
+    with (x.fulfillment_context(row) if actionable else nullcontext()):
+        data={f:row.get(f) for f in ('name','order_date','status','payment_status','grand_total','shipping_total','discount_total','currency','source_store')}
+        data['modified']=str(row.modified)
+        shipping=snapshot(row.name)
+        data.update({k:shipping.get(k) for k in ('shipping_address','shipping_method','shipping_note')})
+        data['shipping_version']=shipping.get('version','')
+        recipient=frappe.db.get_value('Contact',row.customer,['full_name','mobile_no'],as_dict=True) if row.customer else {}
+        data['customer_info']={'display_name':(recipient or {}).get('full_name') or row.get('guest_full_name') or 'Khách hàng','phone':(recipient or {}).get('mobile_no') or row.get('guest_phone') or ''}
+        data['items']=[]
+        for item in row.items:
+            values={f:item.get(f) for f in ('sku','qty','unit_price','discount_amount','line_total')}
+            values['product_name']=frappe.db.get_value('CRM Product',item.product,'product_name') or item.sku
+            data['items'].append(values)
+        data['status_history']=[{f:h.get(f) for f in ('status','changed_at','changed_by')} for h in row.status_history]
+        data['delivery_result']=b.delivery(row.name)
+        data['capabilities']=p.capabilities()
+        data['fulfillment_only']=True
+        data['can_fulfill']=actionable
+        return data
+
+
+def social_role_is_warehouse():
+    from hasaki_social_inbox.social_roles import persona
+    return persona()=='warehouse'

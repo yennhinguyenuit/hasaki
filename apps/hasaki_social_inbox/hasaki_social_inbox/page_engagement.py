@@ -21,7 +21,10 @@ def cached():
 @frappe.whitelist(methods=['POST'])
 @guarded
 def refresh():
-    require_admin();cfg=private_config();cache_key=key(cfg)
+    from hasaki_social_inbox import social_roles
+    if social_roles.enabled(): social_roles.require_tracking()
+    else: require_admin()
+    cfg=private_config();cache_key=key(cfg)
     with frappe.cache.lock(cache_key+'-lock',timeout=30,blocking_timeout=2):
         previous=frappe.cache.get_value(cache_key,expires=True)
         if previous:return previous

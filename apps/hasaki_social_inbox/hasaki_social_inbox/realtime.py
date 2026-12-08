@@ -11,6 +11,8 @@ def changed(doc, method=None):
     users = {'Administrator'}
     users.update(frappe.get_all('Has Role', filters={'parenttype': 'User',
         'role': ['in', ['System Manager', 'Sales Manager']]}, pluck='parent'))
+    from hasaki_social_inbox import social_roles
+    if social_roles.enabled(): users.update(social_roles.available_sales())
     if conversation.assigned_to:
         users.add(conversation.assigned_to)
     for user in sorted(users):

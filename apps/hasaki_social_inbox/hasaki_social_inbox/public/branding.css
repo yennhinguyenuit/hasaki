@@ -94,3 +94,34 @@ body.hasaki-social-route #app .hsk-global-header .hsk-shell-caption strong{color
 body.hasaki-social-route #app .hsk-global-header .hsk-global-search{background:#fff;color:var(--hasaki-sidebar-bg);border-color:rgba(255,255,255,.4)}
 body.hasaki-social-route #app .hsk-global-header .hsk-global-search:hover{background:var(--hasaki-green-tint)}
 body.hasaki-social-route #app .hsk-global-header .hsk-global-actions>button:hover{background:var(--hasaki-green-hover)}
+
+
+/* Restore the shared 3f3acd3/14f2816 shell; capability projection is unchanged. */
+body.hasaki-crm-shell .hsk-owned-sidebar{width:208px;flex-basis:208px;background:var(--hasaki-sidebar-bg,#254f3c);color:#fff;border-right:0;padding:8px;height:100dvh;gap:0}
+body.hasaki-crm-shell .hsk-owned-brand{display:flex;flex-direction:row;align-items:center;gap:9px;padding:8px;background:none;border-radius:0;min-height:52px}
+body.hasaki-crm-shell .hsk-owned-brand img{width:32px;height:32px;flex:0 0 32px;object-fit:contain}
+body.hasaki-crm-shell .hsk-owned-brand>div{min-width:0;display:flex;flex-direction:column;gap:2px}
+body.hasaki-crm-shell .hsk-owned-brand strong{color:#fff;font-size:16px;line-height:20px;letter-spacing:-.3px}
+body.hasaki-crm-shell .hsk-owned-brand small{color:#eef7f1;font-size:12px;line-height:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.hasaki-crm-shell .hsk-restored-group{margin-top:12px}
+body.hasaki-crm-shell .hsk-restored-group+.hsk-restored-group{border-top:1px solid #ffffff26;padding-top:10px}
+body.hasaki-crm-shell .hsk-owned-sidebar .hsk-sidebar-heading{width:100%;background:transparent;border:0;color:#fff;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:8px;font-weight:600;font-size:12px}
+body.hasaki-crm-shell .hsk-sidebar-heading svg{width:12px;height:12px}
+body.hasaki-crm-shell .hsk-sidebar-heading .folded{transform:rotate(-90deg)}
+body.hasaki-crm-shell .hsk-owned-sidebar .hsk-business-nav{padding-top:0;gap:3px}
+body.hasaki-crm-shell .hsk-owned-sidebar .hsk-business-nav[hidden]{display:none}
+body.hasaki-crm-shell .hsk-owned-sidebar .hsk-sidebar-link{min-height:34px;line-height:18px;color:#fff;border-radius:7px;padding:7px 8px;gap:10px;font-size:13px;text-decoration:none}
+body.hasaki-crm-shell .hsk-owned-sidebar .hsk-sidebar-link svg{width:16px;height:16px}
+body.hasaki-crm-shell .hsk-owned-sidebar .hsk-sidebar-link:hover{background:var(--hasaki-sidebar-hover,#306247)}
+body.hasaki-crm-shell .hsk-owned-sidebar .hsk-sidebar-link.active{background:var(--hasaki-sidebar-active,#397358);color:#fff}
+body.hasaki-crm-shell .hsk-owned-sidebar :is(a,button):focus-visible{outline:2px solid #b6d7c7;outline-offset:-2px}
+body.hasaki-crm-shell .hsk-owned-logout{margin-top:auto;min-height:34px}
+body.hasaki-crm-shell .hsk-home-metrics .hsk-card{background:#fff;border:1px solid var(--hasaki-divider,#d9e7de);box-shadow:0 1px 3px #254f3c08}
+@media(max-width:640px){body.hasaki-crm-shell .hsk-owned-sidebar{width:min(240px,85vw);flex-basis:240px}}
+
+body.hasaki-crm-shell .hsk-global-header{background:var(--hasaki-green,#326a50);color:#fff}
+body.hasaki-crm-shell .hsk-global-header .hsk-shell-caption{color:#fff}
+body.hasaki-crm-shell .hsk-workspace .hsk-card .hsk-sidebar-link,body.hasaki-crm-shell .hsk-task a{color:var(--hasaki-sidebar-bg,#254f3c)}
+body.hasaki-crm-shell .hsk-task{gap:14px}
+body.hasaki-crm-shell .hsk-task a{min-width:0;display:block;overflow:hidden;text-overflow:ellipsis}
+body.hasaki-crm-shell .hsk-task small{flex:0 0 auto;font-size:11px}

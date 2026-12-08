@@ -10,6 +10,12 @@
 
 # Hasaki Social Inbox
 
+Candidate CRM02 ngày 30/11/2026: [kết quả nghiệm thu](../../docs/CRM02_ACCEPTANCE_REPORT.md),
+[mapping BPMN](../../docs/CRM02_BPMN_MAPPING.md), [sáu kịch bản và triển khai](../../docs/CRM02_DEMO_GUIDE.md).
+Thêm guard Order/Payment/Deal, follow-up scheduler, HSK Skin Profile có consent và handoff phòng ban.
+Source này được kiểm thử trên Docker độc lập; chưa ghi đè runtime crm.localhost. Các báo cáo cũ
+bên dưới chỉ xác nhận phạm vi và source tại mốc tương ứng.
+
 Custom App Messenger và CRM02 cho Frappe 15 / Frappe CRM 1.92.0. Giao diện xanh
 Hasaki chạy trực tiếp trong CRM, dùng phiên đăng nhập, phân quyền và pipeline hiện
 có. Không sửa core, không dùng iframe hoặc BeautyMatch. Zalo đã được gỡ.
@@ -119,3 +125,13 @@ Suite dùng session Administrator tạm, không đổi mật khẩu/last_login/l
 thể tăng và không được reset. Không đưa ảnh inbox thật, SID, kết quả private, backup,
 file môi trường hoặc log vào Git. Browser suite cũ thuộc giao diện standalone được
 giữ như lịch sử, không phải suite nghiệm thu giao diện native hiện tại.
+
+## Bản bàn giao hiện hành
+
+Chỉ DEMO và LIVE DIRECT; LIVE TEAM/OAuth/ngrok đã dừng. Xem
+[cấu hình và luân phiên webhook](../../docs/CONFIGURATION.md) và
+[kết quả kiểm thử30/11](../../docs/DIRECT_DEMO_HANDOFF.md).
+
+## Auto Lead và chốt COD / Banking
+
+Feature opt-in dùng định danh Page/PSID, profile và signed records trên các DocType hiện có. Không thêm schema hoặc provider thanh toán. Sale sửa thông tin trong Messenger, checkout native một transaction; COD bàn giao ngay, Banking chỉ khi processor xác nhận đủ tiền. [Thao tác và cấu hình](../../docs/MESSENGER_COD_BANKING_DEMO_GUIDE.md), [kết quả và Not Tested](../../docs/MESSENGER_SALES_FLOW_ACCEPTANCE.md). Simulator chỉ Administrator và đơn Banking TEST, QR không dùng chuyển tiền thật.

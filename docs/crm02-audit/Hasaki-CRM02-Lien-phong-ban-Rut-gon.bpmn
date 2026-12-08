@@ -1,0 +1,652 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_Hasaki_CRM02_Simple" targetNamespace="https://hasaki.example/bpmn/crm02" exporter="Camunda Modeler" exporterVersion="5.41.0">
+  <bpmn:message id="Msg_Request" name="Yêu cầu tư vấn" />
+  <bpmn:message id="Msg_Reply" name="Phản hồi khách hàng" />
+  <bpmn:collaboration id="Collab_CRM02">
+    <bpmn:participant id="Customer" name="KHÁCH HÀNG" />
+    <bpmn:participant id="Hasaki" name="HASAKI | CRM02 – TƯ VẤN, BÁN HÀNG VÀ HẬU MÃI" processRef="Process_CRM02" />
+    <bpmn:messageFlow id="M1" name="Yêu cầu" sourceRef="Customer" targetRef="Start" />
+    <bpmn:messageFlow id="M2" name="Xác nhận" sourceRef="Ack" targetRef="Customer" />
+    <bpmn:messageFlow id="M3" name="Liên hệ" sourceRef="Contact" targetRef="Customer" />
+    <bpmn:messageFlow id="M4" name="Phản hồi" sourceRef="Customer" targetRef="Reply" />
+    <bpmn:messageFlow id="M5" name="Tư vấn" sourceRef="Advice" targetRef="Customer" />
+    <bpmn:messageFlow id="M6" name="Báo giá" sourceRef="Quote" targetRef="Customer" />
+    <bpmn:messageFlow id="M7" name="Phản hồi báo giá" sourceRef="Customer" targetRef="Quote" />
+    <bpmn:messageFlow id="M8" name="Giao hàng" sourceRef="Fulfill" targetRef="Customer" />
+    <bpmn:messageFlow id="M9" name="Hỏi thăm" sourceRef="Aftercare" targetRef="Customer" />
+    <bpmn:messageFlow id="M10" name="Phản hồi sau mua" sourceRef="Customer" targetRef="Aftercare" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_CRM02" name="CRM02 – Tư vấn, bán hàng và hậu mãi (rút gọn)" isExecutable="false">
+    <bpmn:documentation>TO-BE rút gọn từ bản liên phòng ban hậu mãi. 5 lane; gộp xác minh sản phẩm vào tư vấn, không tạo pipeline mới. Mỗi task có thể gồm nhiều thao tác CRM. Chỉ hoàn tất khi giao hàng và đối soát đủ tiền. Các ngoại lệ chuyển quy trình riêng.</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_CRM02">
+      <bpmn:lane id="Lane_Fulfillment" name="Kho / Vận chuyển">
+        <bpmn:flowNodeRef>Fulfill</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>UpdateDelivery</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>DeliveryOK</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndDeliveryException</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Sales" name="Sales / Kinh doanh">
+        <bpmn:flowNodeRef>Quote</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Decision</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Lost</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndLost</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Ready</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Care" name="CSKH / Tư vấn">
+        <bpmn:flowNodeRef>WaitReply</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Reply</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Needs</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Qualified</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndLeadTask</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndLead</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Convert</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Advice</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Aftercare</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndReady</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Contact</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_System" name="Hệ thống Frappe CRM">
+        <bpmn:flowNodeRef>Timeout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Retry</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CloseNoReply</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndNoReply</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Ack</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Assign</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Due</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Followup</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Marketing" name="Marketing / Quản lý kênh">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Intake</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Yêu cầu tư vấn">
+      <bpmn:outgoing>F01</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Def_Start" messageRef="Msg_Request" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Intake" name="Tiếp nhận và ghi Lead&#10;[New]">
+      <bpmn:documentation>Marketing quản lý nguồn Web Form, Facebook, Zalo OA. Tiếp nhận qua API/Webhook; Facebook/Zalo phụ thuộc Social Inbox. Không yêu cầu nhập lại dữ liệu.
+Tái sử dụng CRM Lead đã tạo bởi API A4.8 hoặc xác định Lead từ Social Inbox; tạo/liên kết HSK Consultation Request nếu triển khai. Không tạo trùng Lead do cùng sự kiện.</bpmn:documentation>
+      <bpmn:incoming>F01</bpmn:incoming>
+      <bpmn:outgoing>F02</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:eventBasedGateway id="WaitReply" name="Chờ phản hồi">
+      <bpmn:incoming>F05</bpmn:incoming>
+      <bpmn:outgoing>F06</bpmn:outgoing>
+      <bpmn:outgoing>F07</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="Reply" name="Có phản hồi">
+      <bpmn:incoming>F06</bpmn:incoming>
+      <bpmn:outgoing>F14</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Def_Reply" messageRef="Msg_Reply" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="Timeout" name="Hết hạn">
+      <bpmn:documentation>Thời hạn demo minh họa 1 phút; không phải SLA thực tế Hasaki.</bpmn:documentation>
+      <bpmn:incoming>F07</bpmn:incoming>
+      <bpmn:outgoing>F08</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="Def_Timeout">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT1M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="Retry" name="Còn lượt theo dõi?">
+      <bpmn:incoming>F08</bpmn:incoming>
+      <bpmn:outgoing>F09</bpmn:outgoing>
+      <bpmn:outgoing>F12</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="CloseNoReply" name="Đóng lịch theo dõi">
+      <bpmn:documentation>Hết lượt mà vẫn không phản hồi: đóng lịch đang mở, ghi kết quả; giữ Lead Nurture, không xóa Lead.</bpmn:documentation>
+      <bpmn:incoming>F12</bpmn:incoming>
+      <bpmn:outgoing>F13</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndNoReply" name="Không liên hệ được">
+      <bpmn:incoming>F13</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Needs" name="Ghi phản hồi, khai thác nhu cầu và lưu hồ sơ da">
+      <bpmn:documentation>Ghi lịch sử tương tác và cập nhật Contacted.
+Đóng các Task follow-up còn mở khi đã nhận phản hồi; không đóng Task không liên quan.
+Ghi nhận nhu cầu, ngân sách, đặc điểm da; tạo/cập nhật HSK Skin Profile khi khách đồng ý. Nếu không đồng ý, tư vấn thông thường.
+Nếu có phản hồi thì đóng các lịch theo dõi không còn cần thiết.</bpmn:documentation>
+      <bpmn:incoming>F14</bpmn:incoming>
+      <bpmn:outgoing>F15</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Qualified" name="Có cơ hội mua?">
+      <bpmn:incoming>F15</bpmn:incoming>
+      <bpmn:outgoing>F16</bpmn:outgoing>
+      <bpmn:outgoing>F17</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="EndLeadTask" name="Ghi nhận kết quả tư vấn">
+      <bpmn:documentation>Nurture nếu khách chưa sẵn sàng; Unqualified nếu không phù hợp. Lập lịch khi có nhu cầu theo dõi.</bpmn:documentation>
+      <bpmn:incoming>F17</bpmn:incoming>
+      <bpmn:outgoing>F18</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndLead" name="Dừng tư vấn">
+      <bpmn:incoming>F18</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Convert" name="Đánh giá và chuyển đổi Lead">
+      <bpmn:documentation>Cập nhật Qualified; dùng Convert to Deal có sẵn để chuyển Converted, giữ liên kết hồ sơ da; Deal bắt đầu Qualification.</bpmn:documentation>
+      <bpmn:incoming>F16</bpmn:incoming>
+      <bpmn:outgoing>F19</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Advice" name="Lựa chọn và tư vấn sản phẩm">
+      <bpmn:documentation>Kiểm tra thông tin CRM Product; chỉ chuyển bộ phận hỗ trợ khi thiếu hoặc chưa rõ thông tin.
+Bộ phận hỗ trợ kiểm tra thành phần, công dụng, hướng dẫn hoặc thông tin sản phẩm chưa rõ; trả kết quả cho tư vấn viên.
+Qualification → Demo/Making. Tận dụng CRM Product và custom_skin_type, custom_benefits, custom_ingredients, custom_usage_instructions, standard_rate. Ghi lịch sử tư vấn.
+Phối hợp hỗ trợ sản phẩm nếu cần, gộp trong task này.</bpmn:documentation>
+      <bpmn:incoming>F19</bpmn:incoming>
+      <bpmn:outgoing>F20</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Quote" name="Báo giá và thương lượng">
+      <bpmn:documentation>Sales dùng CRM Deal → Products, Print Format và Emails. Proposal/Quotation → Negotiation; gửi báo giá, chờ và ghi nhận phản hồi. Nếu khách chưa phản hồi, dùng CRM Task theo dõi; không tự Lost chỉ vì im lặng.</bpmn:documentation>
+      <bpmn:incoming>F20</bpmn:incoming>
+      <bpmn:incoming>F25</bpmn:incoming>
+      <bpmn:outgoing>F21</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Decision" name="Kết quả thương lượng?">
+      <bpmn:incoming>F21</bpmn:incoming>
+      <bpmn:outgoing>F22</bpmn:outgoing>
+      <bpmn:outgoing>F23</bpmn:outgoing>
+      <bpmn:outgoing>F25</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Lost" name="Ghi lý do thất bại">
+      <bpmn:documentation>Dùng CRM Lost Reason hiện hữu.</bpmn:documentation>
+      <bpmn:incoming>F23</bpmn:incoming>
+      <bpmn:outgoing>F24</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndLost" name="Không chốt">
+      <bpmn:incoming>F24</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Fulfill" name="Lên đơn và giao hàng">
+      <bpmn:documentation>Sales phối hợp Kho/Vận chuyển tạo hoặc liên kết HSK Order với CRM Deal và Contact, xác nhận hàng, đóng gói, bàn giao vận chuyển và theo dõi giao hàng. Deal chuyển Cho giao hang khi chờ giao; Order Shipping khi xuất giao. Không mặc định Paid hoặc Won. Kết quả giao nhận chuyển sang bước cập nhật.</bpmn:documentation>
+      <bpmn:incoming>F26</bpmn:incoming>
+      <bpmn:outgoing>F27</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="UpdateDelivery" name="Cập nhật trạng thái giao hàng">
+      <bpmn:documentation>Kho/Vận chuyển ghi nhận kết quả bàn giao theo nguồn; phối hợp thu ngân đối soát HSK Payment và Sales cập nhật Deal. Chỉ đặt HSK Order Completed và CRM Deal Won khi giao thành công và đã đối soát đủ tiền. Nếu giao thất bại hoặc chưa đủ điều kiện, giữ trạng thái phù hợp và chuyển xử lý ngoại lệ; không tự xác nhận Paid. WooCommerce chỉ đồng bộ những trạng thái đã hỗ trợ; cập nhật giao vận chưa tích hợp thì demo thủ công có ghi chú.</bpmn:documentation>
+      <bpmn:incoming>F27</bpmn:incoming>
+      <bpmn:outgoing>F28</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="DeliveryOK" name="Đủ điều kiện hoàn tất?">
+      <bpmn:documentation>Điều kiện theo CRM00: đã bàn giao thành công và đối soát đủ tiền.</bpmn:documentation>
+      <bpmn:incoming>F28</bpmn:incoming>
+      <bpmn:outgoing>F29</bpmn:outgoing>
+      <bpmn:outgoing>F30</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="EndDeliveryException" name="Bàn giao ngoại lệ">
+      <bpmn:documentation>Chuyển xử lý giao nhận/thanh toán theo CRM00; không coi là giao dịch hoàn tất.</bpmn:documentation>
+      <bpmn:incoming>F30</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Aftercare" name="Chăm sóc khách hàng hậu mãi">
+      <bpmn:documentation>CSKH tạo/mở CRM Task theo dõi sau mua; liên hệ đúng lịch qua email/điện thoại/kênh phù hợp, cảm ơn, hướng dẫn sử dụng sản phẩm, hỏi thăm và ghi nhận phản hồi vào Communication/CRM Call Log hoặc Social Inbox. Đóng Task sau khi ghi kết quả. Nếu có khiếu nại/đổi trả, bàn giao quy trình tương ứng. Không gửi quảng cáo nếu khách chưa đồng ý.</bpmn:documentation>
+      <bpmn:incoming>F29</bpmn:incoming>
+      <bpmn:outgoing>F31</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndReady" name="Hoàn tất quy trình">
+      <bpmn:incoming>F31</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Ready" name="Xác nhận thanh toán">
+      <bpmn:documentation>Xác nhận khách đồng ý sản phẩm và giá, chuyển Ready to Close. Bàn giao thông tin Deal và nhu cầu đặt hàng cho bước lên đơn và giao hàng.</bpmn:documentation>
+      <bpmn:incoming>F22</bpmn:incoming>
+      <bpmn:outgoing>F26</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="F01" sourceRef="Start" targetRef="Intake" />
+    <bpmn:sequenceFlow id="F02" sourceRef="Intake" targetRef="Ack" />
+    <bpmn:sequenceFlow id="F03" sourceRef="Ack" targetRef="Assign" />
+    <bpmn:sequenceFlow id="F04" sourceRef="Assign" targetRef="Contact" />
+    <bpmn:sequenceFlow id="F11" sourceRef="Due" targetRef="Contact" />
+    <bpmn:sequenceFlow id="F05" sourceRef="Contact" targetRef="WaitReply" />
+    <bpmn:sequenceFlow id="F06" sourceRef="WaitReply" targetRef="Reply" />
+    <bpmn:sequenceFlow id="F07" sourceRef="WaitReply" targetRef="Timeout" />
+    <bpmn:sequenceFlow id="F14" sourceRef="Reply" targetRef="Needs" />
+    <bpmn:sequenceFlow id="F08" sourceRef="Timeout" targetRef="Retry" />
+    <bpmn:sequenceFlow id="F09" name="Có" sourceRef="Retry" targetRef="Followup" />
+    <bpmn:sequenceFlow id="F12" name="Không" sourceRef="Retry" targetRef="CloseNoReply" />
+    <bpmn:sequenceFlow id="F10" sourceRef="Followup" targetRef="Due" />
+    <bpmn:sequenceFlow id="F13" sourceRef="CloseNoReply" targetRef="EndNoReply" />
+    <bpmn:sequenceFlow id="F15" sourceRef="Needs" targetRef="Qualified" />
+    <bpmn:sequenceFlow id="F16" name="Có" sourceRef="Qualified" targetRef="Convert" />
+    <bpmn:sequenceFlow id="F17" name="Không" sourceRef="Qualified" targetRef="EndLeadTask" />
+    <bpmn:sequenceFlow id="F18" sourceRef="EndLeadTask" targetRef="EndLead" />
+    <bpmn:sequenceFlow id="F19" sourceRef="Convert" targetRef="Advice" />
+    <bpmn:sequenceFlow id="F20" sourceRef="Advice" targetRef="Quote" />
+    <bpmn:sequenceFlow id="F25" name="Cần điều chỉnh" sourceRef="Decision" targetRef="Quote" />
+    <bpmn:sequenceFlow id="F21" sourceRef="Quote" targetRef="Decision" />
+    <bpmn:sequenceFlow id="F22" name="Đồng ý" sourceRef="Decision" targetRef="Ready" />
+    <bpmn:sequenceFlow id="F23" name="Từ chối" sourceRef="Decision" targetRef="Lost" />
+    <bpmn:sequenceFlow id="F24" sourceRef="Lost" targetRef="EndLost" />
+    <bpmn:sequenceFlow id="F26" sourceRef="Ready" targetRef="Fulfill" />
+    <bpmn:sequenceFlow id="F27" sourceRef="Fulfill" targetRef="UpdateDelivery" />
+    <bpmn:sequenceFlow id="F28" sourceRef="UpdateDelivery" targetRef="DeliveryOK" />
+    <bpmn:sequenceFlow id="F29" name="Có" sourceRef="DeliveryOK" targetRef="Aftercare" />
+    <bpmn:sequenceFlow id="F30" name="Không" sourceRef="DeliveryOK" targetRef="EndDeliveryException" />
+    <bpmn:sequenceFlow id="F31" sourceRef="Aftercare" targetRef="EndReady" />
+    <bpmn:serviceTask id="Ack" name="Gửi xác nhận tiếp nhận">
+      <bpmn:documentation>Email Template/Notification: Hasaki đã tiếp nhận và sẽ liên hệ sớm nhất. Nếu không có email hợp lệ, xác nhận qua kênh gốc nếu được hỗ trợ. Gửi trước phân công.</bpmn:documentation>
+      <bpmn:incoming>F02</bpmn:incoming>
+      <bpmn:outgoing>F03</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Assign" name="Phân công tư vấn viên">
+      <bpmn:documentation>Dùng Assignment Rule hiện hữu, mở rộng lọc Available và quyền tư vấn. Một cơ chế duy nhất ghi Lead Owner; thông báo người được gán.
+Kiểm tra lại hàng chờ; thời gian chờ do nhóm cấu hình.
+Nếu không có người khả dụng, giữ hàng chờ và kiểm tra lại trong phạm vi task; chỉ chuyển tiếp khi đã gán.</bpmn:documentation>
+      <bpmn:incoming>F03</bpmn:incoming>
+      <bpmn:outgoing>F04</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Contact" name="Chọn kênh, liên hệ và tư vấn sơ bộ">
+      <bpmn:documentation>Email, điện thoại, Facebook hoặc Zalo tùy thông tin và lựa chọn khách hàng.
+Lưu Communication/CRM Call Log/Social Inbox. Khi thực hiện liên hệ lại mới tính lượt.</bpmn:documentation>
+      <bpmn:incoming>F04</bpmn:incoming>
+      <bpmn:incoming>F11</bpmn:incoming>
+      <bpmn:outgoing>F05</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:intermediateCatchEvent id="Due" name="Đến lịch">
+      <bpmn:documentation>Scheduler nhắc tư vấn viên liên hệ lại.</bpmn:documentation>
+      <bpmn:incoming>F10</bpmn:incoming>
+      <bpmn:outgoing>F11</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="Def_Due">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT1M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="Followup" name="Lập lịch theo dõi">
+      <bpmn:documentation>Tạo CRM Task gắn Lead và người phụ trách. Demo một lượt liên hệ lại; chống tạo trùng.</bpmn:documentation>
+      <bpmn:incoming>F09</bpmn:incoming>
+      <bpmn:outgoing>F10</bpmn:outgoing>
+    </bpmn:serviceTask>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_CRM02">
+    <bpmndi:BPMNPlane id="Plane_CRM02" bpmnElement="Collab_CRM02">
+      <bpmndi:BPMNShape id="Shape_Customer" bpmnElement="Customer" isHorizontal="true">
+        <dc:Bounds x="160" y="40" width="3150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Hasaki" bpmnElement="Hasaki" isHorizontal="true">
+        <dc:Bounds x="160" y="150" width="3150" height="1110" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Fulfillment" bpmnElement="Lane_Fulfillment" isHorizontal="true">
+        <dc:Bounds x="190" y="1070" width="3120" height="190" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Sales" bpmnElement="Lane_Sales" isHorizontal="true">
+        <dc:Bounds x="190" y="850" width="3120" height="220" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Care" bpmnElement="Lane_Care" isHorizontal="true">
+        <dc:Bounds x="190" y="610" width="3120" height="240" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_System" bpmnElement="Lane_System" isHorizontal="true">
+        <dc:Bounds x="190" y="310" width="3120" height="300" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Marketing" bpmnElement="Lane_Marketing" isHorizontal="true">
+        <dc:Bounds x="190" y="150" width="3120" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start" bpmnElement="Start">
+        <dc:Bounds x="227" y="212" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="208" y="253" width="75" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Intake" bpmnElement="Intake">
+        <dc:Bounds x="325" y="189" width="150" height="82" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WaitReply" bpmnElement="WaitReply">
+        <dc:Bounds x="1075" y="675" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1067" y="730" width="67" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Reply" bpmnElement="Reply">
+        <dc:Bounds x="1192" y="682" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1180" y="723" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Timeout" bpmnElement="Timeout">
+        <dc:Bounds x="1082" y="482" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1030" y="497" width="39" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Retry" bpmnElement="Retry" isMarkerVisible="true">
+        <dc:Bounds x="1205" y="475" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1196" y="530" width="68" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_CloseNoReply" bpmnElement="CloseNoReply">
+        <dc:Bounds x="1345" y="459" width="150" height="82" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndNoReply" bpmnElement="EndNoReply">
+        <dc:Bounds x="1542" y="482" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1526" y="523" width="68" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Needs" bpmnElement="Needs">
+        <dc:Bounds x="1280" y="659" width="180" height="82" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Qualified" bpmnElement="Qualified" isMarkerVisible="true">
+        <dc:Bounds x="1510" y="675" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1496" y="730" width="79" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndLeadTask" bpmnElement="EndLeadTask">
+        <dc:Bounds x="1463" y="768" width="145" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndLead" bpmnElement="EndLead">
+        <dc:Bounds x="1682" y="782" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1669" y="823" width="62" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Convert" bpmnElement="Convert">
+        <dc:Bounds x="1625" y="659" width="150" height="82" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Advice" bpmnElement="Advice">
+        <dc:Bounds x="1815" y="659" width="150" height="82" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Quote" bpmnElement="Quote">
+        <dc:Bounds x="2005" y="894" width="150" height="82" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Decision" bpmnElement="Decision" isMarkerVisible="true">
+        <dc:Bounds x="2205" y="910" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2192" y="965" width="77" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lost" bpmnElement="Lost">
+        <dc:Bounds x="2335" y="988" width="150" height="64" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndLost" bpmnElement="EndLost">
+        <dc:Bounds x="2542" y="1002" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2532" y="1043" width="57" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Fulfill" bpmnElement="Fulfill">
+        <dc:Bounds x="2525" y="1094" width="150" height="82" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_UpdateDelivery" bpmnElement="UpdateDelivery">
+        <dc:Bounds x="2715" y="1094" width="150" height="82" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DeliveryOK" bpmnElement="DeliveryOK" isMarkerVisible="true">
+        <dc:Bounds x="2905" y="1110" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2886" y="1165" width="89" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndDeliveryException" bpmnElement="EndDeliveryException">
+        <dc:Bounds x="3052" y="1192" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3027" y="1233" width="86" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Aftercare" bpmnElement="Aftercare">
+        <dc:Bounds x="3005" y="659" width="150" height="82" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndReady" bpmnElement="EndReady">
+        <dc:Bounds x="3202" y="682" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3176" y="723" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0n5qkf9_di" bpmnElement="Ready">
+        <dc:Bounds x="2335" y="894" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Ack" bpmnElement="Ack">
+        <dc:Bounds x="465" y="349" width="150" height="82" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Assign" bpmnElement="Assign">
+        <dc:Bounds x="655" y="349" width="150" height="82" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Contact" bpmnElement="Contact">
+        <dc:Bounds x="805" y="659" width="150" height="82" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Due" bpmnElement="Due">
+        <dc:Bounds x="912" y="372" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="910" y="348" width="40" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Followup" bpmnElement="Followup">
+        <dc:Bounds x="1155" y="349" width="150" height="82" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_F01" bpmnElement="F01">
+        <di:waypoint x="263" y="230" />
+        <di:waypoint x="325" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F02" bpmnElement="F02">
+        <di:waypoint x="400" y="271" />
+        <di:waypoint x="400" y="390" />
+        <di:waypoint x="465" y="390" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F03" bpmnElement="F03">
+        <di:waypoint x="615" y="390" />
+        <di:waypoint x="655" y="390" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F04" bpmnElement="F04">
+        <di:waypoint x="730" y="431" />
+        <di:waypoint x="730" y="700" />
+        <di:waypoint x="805" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F11" bpmnElement="F11">
+        <di:waypoint x="930" y="408" />
+        <di:waypoint x="930" y="659" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F05" bpmnElement="F05">
+        <di:waypoint x="955" y="700" />
+        <di:waypoint x="1075" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F06" bpmnElement="F06">
+        <di:waypoint x="1125" y="700" />
+        <di:waypoint x="1192" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F07" bpmnElement="F07">
+        <di:waypoint x="1100" y="675" />
+        <di:waypoint x="1100" y="518" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F14" bpmnElement="F14">
+        <di:waypoint x="1228" y="700" />
+        <di:waypoint x="1280" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F08" bpmnElement="F08">
+        <di:waypoint x="1118" y="500" />
+        <di:waypoint x="1205" y="500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F09" bpmnElement="F09">
+        <di:waypoint x="1230" y="475" />
+        <di:waypoint x="1230" y="431" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1257" y="448" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F12" bpmnElement="F12">
+        <di:waypoint x="1255" y="500" />
+        <di:waypoint x="1345" y="500" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1299" y="478" width="32" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F10" bpmnElement="F10">
+        <di:waypoint x="1155" y="390" />
+        <di:waypoint x="948" y="390" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F13" bpmnElement="F13">
+        <di:waypoint x="1495" y="500" />
+        <di:waypoint x="1542" y="500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F15" bpmnElement="F15">
+        <di:waypoint x="1460" y="700" />
+        <di:waypoint x="1510" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F16" bpmnElement="F16">
+        <di:waypoint x="1560" y="700" />
+        <di:waypoint x="1625" y="700" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1593" y="678" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F17" bpmnElement="F17">
+        <di:waypoint x="1535" y="725" />
+        <di:waypoint x="1535" y="768" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1564" y="742" width="32" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F18" bpmnElement="F18">
+        <di:waypoint x="1607.5" y="800" />
+        <di:waypoint x="1682" y="800" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F19" bpmnElement="F19">
+        <di:waypoint x="1775" y="700" />
+        <di:waypoint x="1815" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F20" bpmnElement="F20">
+        <di:waypoint x="1965" y="700" />
+        <di:waypoint x="1980" y="700" />
+        <di:waypoint x="1980" y="935" />
+        <di:waypoint x="2005" y="935" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F25" bpmnElement="F25">
+        <di:waypoint x="2230" y="910" />
+        <di:waypoint x="2230" y="865" />
+        <di:waypoint x="2080" y="865" />
+        <di:waypoint x="2080" y="894" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2121" y="844" width="74" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F21" bpmnElement="F21">
+        <di:waypoint x="2155" y="935" />
+        <di:waypoint x="2205" y="935" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F22" bpmnElement="F22">
+        <di:waypoint x="2255" y="935" />
+        <di:waypoint x="2335" y="935" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2285" y="911" width="35" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F23" bpmnElement="F23">
+        <di:waypoint x="2230" y="960" />
+        <di:waypoint x="2230" y="1020" />
+        <di:waypoint x="2335" y="1020" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2262" y="995" width="38" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F24" bpmnElement="F24">
+        <di:waypoint x="2485" y="1020" />
+        <di:waypoint x="2542" y="1020" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F26" bpmnElement="F26">
+        <di:waypoint x="2435" y="935" />
+        <di:waypoint x="2500" y="935" />
+        <di:waypoint x="2500" y="1135" />
+        <di:waypoint x="2525" y="1135" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F27" bpmnElement="F27">
+        <di:waypoint x="2675" y="1135" />
+        <di:waypoint x="2715" y="1135" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F28" bpmnElement="F28">
+        <di:waypoint x="2865" y="1135" />
+        <di:waypoint x="2905" y="1135" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F29" bpmnElement="F29">
+        <di:waypoint x="2930" y="1110" />
+        <di:waypoint x="2930" y="700" />
+        <di:waypoint x="3005" y="700" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2958" y="1080" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F30" bpmnElement="F30">
+        <di:waypoint x="2930" y="1160" />
+        <di:waypoint x="2930" y="1210" />
+        <di:waypoint x="3052" y="1210" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2954" y="1190" width="32" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F31" bpmnElement="F31">
+        <di:waypoint x="3155" y="700" />
+        <di:waypoint x="3202" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_M2" bpmnElement="M2">
+        <di:waypoint x="540" y="349" />
+        <di:waypoint x="540" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="532" y="225" width="46" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_M3" bpmnElement="M3">
+        <di:waypoint x="860" y="659" />
+        <di:waypoint x="860" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="823" y="388" width="37" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_M5" bpmnElement="M5">
+        <di:waypoint x="1890" y="659" />
+        <di:waypoint x="1890" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1888" y="380" width="35" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_M6" bpmnElement="M6">
+        <di:waypoint x="2040" y="894" />
+        <di:waypoint x="2040" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2036" y="497" width="38" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_M8" bpmnElement="M8">
+        <di:waypoint x="2600" y="1094" />
+        <di:waypoint x="2600" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2590" y="597" width="51" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_M9" bpmnElement="M9">
+        <di:waypoint x="3050" y="659" />
+        <di:waypoint x="3050" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3043" y="380" width="45" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_M1" bpmnElement="M1">
+        <di:waypoint x="245" y="120" />
+        <di:waypoint x="245" y="212" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="240" y="156" width="40" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_M4" bpmnElement="M4">
+        <di:waypoint x="1325" y="120" />
+        <di:waypoint x="1325" y="590" />
+        <di:waypoint x="1210" y="590" />
+        <di:waypoint x="1210" y="682" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1246" y="565" width="44" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_M7" bpmnElement="M7">
+        <di:waypoint x="2150" y="120" />
+        <di:waypoint x="2150" y="820" />
+        <di:waypoint x="2120" y="820" />
+        <di:waypoint x="2120" y="894" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2094" y="795" width="83" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_M10" bpmnElement="M10">
+        <di:waypoint x="3110" y="120" />
+        <di:waypoint x="3110" y="659" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3081" y="380" width="89" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

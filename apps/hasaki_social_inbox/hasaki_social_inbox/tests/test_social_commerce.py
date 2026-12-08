@@ -51,9 +51,9 @@ class CommerceExtensionTests(unittest.TestCase):
     def test_request_full_paid_rejected(self):
         self.confirm()
         with self.assertRaises(frappe.ValidationError):self.request()
-    def test_refund_state_disables_unsupported_collection(self):
-        row=frappe.get_doc('HSK Payment',self.payment);row.status='Refunded';row.save()
-        with self.assertRaises(frappe.ValidationError):self.request()
+    def test_social_refund_requires_separate_exception_workflow(self):
+        row=frappe.get_doc('HSK Payment',self.payment);row.status='Refunded'
+        with self.assertRaises(frappe.ValidationError):row.save()
     def test_dashboard_remaining_and_payment_counts_match_controller(self):
         self.confirm(amount=str(Decimal(str(self.order.grand_total))/2))
         today=str(now_datetime().date());value=t.dashboard(today,today,scope='test');self.assertGreaterEqual(value['current']['unpaid_orders'],1);self.assertGreaterEqual(Decimal(value['current']['outstanding']),Decimal(str(self.order.grand_total))/2)

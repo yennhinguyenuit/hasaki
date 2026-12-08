@@ -1,0 +1,37 @@
+{
+  "doc_events": {
+    "HSK Order": {
+      "validate": [
+        "hasaki_social_inbox.crm02.order_validate",
+        "hasaki_social_inbox.social_flow.validate_order"
+      ],
+      "on_update": [
+        "hasaki_social_inbox.crm02.order_changed",
+        "hasaki_social_inbox.social_flow.order_changed",
+        "hasaki_social_inbox.conversation_state.document_changed"
+      ]
+    },
+    "HSK Payment": {
+      "validate": [
+        "hasaki_social_inbox.crm02.payment_validate",
+        "hasaki_social_inbox.social_flow.validate_payment"
+      ],
+      "on_update": [
+        "hasaki_social_inbox.crm02.payment_changed",
+        "hasaki_social_inbox.social_flow.payment_changed"
+      ]
+    }
+  },
+  "source_sha256": {
+    "crm02.py": "2fde4e274b296aa43442e08b129e3a0b30e4501188929b698661a0da11ef07e0",
+    "crm02_assignment.py": "0c6f2763e4fb6c937b76d95db494f8c9a016a26ce7c22dce6da0ac27bfed0cf4",
+    "crm02_safety.py": "0d0c01d0e44a70ccfc9f166c890d4f5a5692ce634cdf44a7d048609ee280521f",
+    "social_roles.py": "d76bc4b2080e14df420f3b7a4e6d4e99814a6090b9852184e86abb500552c368",
+    "social_flow.py": "a6384fba396146d894ee4cc5eb0d2831c52260798ac3e7e88b649a8aaebdbce0",
+    "messenger_intake.py": "f326acd8cabc989a90a1123f22a0cb3a089d596aab7a6d09438cdeb97a10730f",
+    "sales_checkout.py": "ef6024fe6834b201646a3ab24e99e8383beeefbc1c8216513c7fc61c0f9cef02",
+    "commerce_notifications.py": "719ca171e3c1840f97e9fa961c5e1824c495f0caebe6210ccd1f84206873fc3f",
+    "payment_events.py": "116c4c0e884f3748676f574945fe5ae2345cf17c22b32a62e8cf2b0ce9660783",
+    "conversation_state.py": "fd77d1e1548abb320927b22fa9bc8b89c1e8a343792d93f9538cfbec37e748ed"
+  }
+}

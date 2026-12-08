@@ -29,7 +29,7 @@ def run():
     _write('regression_before', before)
     # Names stay in memory, not in distributable evidence.
     original_names = {dt: set(frappe.get_all(dt, pluck='name')) for dt in OWNED_TYPES}
-    ancillary_types = ('Comment', 'Version', 'Deleted Document')
+    ancillary_types = ('Comment', 'Version', 'Deleted Document', 'ToDo', 'CRM Notification')
     ancillary = {dt: set(frappe.get_all(dt, pluck='name')) for dt in ancillary_types}
     submissions, order_ids, deliveries = set(), set(), set()
     original_post = requests.post
@@ -108,6 +108,17 @@ def run():
             return doc
         frappe.db.savepoint('demo_regression_cleanup')
         try:
+            # Native CRM assignments create static/dynamic links that must be
+            # removed before their run-owned parents. Never select old rows.
+            for dt, ref_field in (('ToDo', 'reference_name'), ('CRM Notification', 'reference_name')):
+                for name in set(frappe.get_all(dt, pluck='name')) - ancillary[dt]:
+                    related = real_get_doc(dt, name)
+                    if (related.reference_doctype if dt == 'CRM Notification' else related.reference_type,
+                            related.get(ref_field)) not in owned_pairs:
+                        continue
+                    owned_pairs.add((dt, name))
+                    with patch.object(frappe, 'get_doc', side_effect=cleanup_get_doc):
+                        frappe.delete_doc(dt, name, ignore_permissions=True, delete_permanently=True)
             with patch.object(frappe, 'get_doc', side_effect=cleanup_get_doc):
                 for dt in OWNED_TYPES:
                     for name in sorted(owned[dt], reverse=True):
@@ -121,6 +132,10 @@ def run():
                 require(set(frappe.get_all(dt, pluck='name')) == ancillary[dt], f'Ancillary leftovers: {dt}')
             frappe.db.commit()
         except Exception:
+            _write('regression_cleanup_failure', {'ancillary': {dt: {
+                'added': [{f: frappe.get_doc(dt, name).get(f) for f in ('name','reference_doctype','reference_name','comment_type')}
+                    for name in set(frappe.get_all(dt, pluck='name')) - ancillary[dt]],
+                'missing_count': len(ancillary[dt] - set(frappe.get_all(dt, pluck='name')))} for dt in ancillary_types}})
             frappe.db.rollback(save_point='demo_regression_cleanup')
             raise
     report = {'results': results, 'tests_run': sum(r['tests_run'] for r in results.values()),

@@ -41,14 +41,20 @@ def inbound_transaction(channel):
     check_channel(channel)
     # HTTP entry-point boundary only. Refresh MariaDB's snapshot AFTER obtaining
     # the distributed account lock; commit before releasing it to other workers.
+    if frappe.local.flags.get('hsk_inbound_channel') == channel:
+        yield
+        return
     with frappe.cache.lock("social-inbound-" + channel, timeout=45, blocking_timeout=10):
         frappe.db.rollback()
+        frappe.local.flags.hsk_inbound_channel = channel
         try:
             yield
             frappe.db.commit()
         except Exception:
             frappe.db.rollback()
             raise
+        finally:
+            frappe.local.flags.hsk_inbound_channel = None
 
 def get_conversation(channel, name):
     require_staff()
@@ -70,6 +76,8 @@ def mode_filters(channel, mode):
     return {"platform": channel}
 
 def list_conversations(channel, mode="Demo", search="", status=None):
+    from hasaki_social_inbox.social_roles import require_chat
+    require_chat()
     require_staff()
     filters = mode_filters(channel, mode)
     if status:
@@ -83,6 +91,8 @@ def list_conversations(channel, mode="Demo", search="", status=None):
         order_by="last_message_at desc", page_length=100)
 
 def history(channel, conversation):
+    from hasaki_social_inbox.social_roles import require_chat
+    require_chat()
     doc = get_conversation(channel, conversation)
     messages = frappe.get_list(MESSAGE, filters={"conversation": doc.name},
         fields=["name", "direction", "message_content", "sent_at", "delivery_status", "error_code", "attachments_json", "feedback_json", "edited_content", "edit_version", "reactions_json", "message_origin", "delivered_at_ms", "read_at_ms"],
@@ -129,6 +139,8 @@ def ingest(channel, account, external_user, external_conversation, message_id, c
     return {"conversation": conversation.name, "message": message.name, "created": inserted}
 
 def demo_receive(channel, external_user, message_content, event_id):
+    from hasaki_social_inbox import business_policy as policy
+    if policy.enabled() and not policy.technical(): frappe.throw('Công cụ mô phỏng chỉ dành cho quản trị viên.',frappe.PermissionError)
     require_staff(); enabled_demo(); check_channel(channel)
     # A staff member may only create a demo; cannot inject into another assignee's thread.
     account = "demo-" + channel.lower()
@@ -146,10 +158,26 @@ def demo_receive(channel, external_user, message_content, event_id):
 
 def update_conversation(channel, conversation, status=None, assigned_to=None, customer=None, lead=None, deal=None, consultation_request=None):
     doc = get_conversation(channel, conversation)
+    from hasaki_social_inbox import business_policy as policy
+    if policy.enabled():
+        doc.check_permission('write')
+        if any(v is not None for v in (customer,lead,deal)):
+            frappe.throw('Dùng chức năng xác nhận thông tin khách hàng để thay đổi liên kết.',frappe.PermissionError)
     if assigned_to is not None:
         if not manager():
             frappe.throw("Only managers may assign conversations", frappe.PermissionError)
-        doc.assigned_to = assigned_to or None
+        if policy.enabled() and doc.lead:
+            from hasaki_social_inbox import crm02
+            state=crm02.case(doc.lead)
+            department={'care':'CSKH','sales':'Sales'}.get(policy.persona(assigned_to)) if assigned_to else None
+            if not state or not department:
+                frappe.throw('Hồ sơ đã liên kết cần bàn giao đúng bộ phận trong tiến trình; không đổi riêng chủ hội thoại.')
+            crm02.handoff(doc.name,department,assigned_to)
+            doc.reload()
+        else:
+            if policy.enabled() and assigned_to and policy.persona(assigned_to)!='marketing':
+                frappe.throw('Hội thoại chưa có hồ sơ được tiếp nhận bởi Marketing.')
+            doc.assigned_to = assigned_to or None
     if status is not None:
         if status not in ("New", "Open", "Pending", "Resolved", "Closed"):
             frappe.throw("Invalid status")
@@ -165,10 +193,17 @@ def update_conversation(channel, conversation, status=None, assigned_to=None, cu
     return {"name": doc.name, "status": doc.status, "assigned_to": doc.assigned_to}
 
 def send(channel, conversation, message_content, request_id):
+    from hasaki_social_inbox.social_roles import require_chat
+    require_chat()
     doc = get_conversation(channel, conversation)
+    doc.check_permission('write')
+    from hasaki_social_inbox import business_policy as policy
+    if policy.enabled() and policy.persona()=='marketing' and frappe.flags.get('hsk_intake_ack_conversation')!=doc.name:
+        frappe.throw('Sử dụng hành động Tiếp nhận yêu cầu để gửi xác nhận.',frappe.PermissionError)
     content = text(message_content)
     request_id = identity(request_id)
-    if doc.status == "Closed":
+    from hasaki_social_inbox.conversation_state import transactional_delivery_allowed
+    if doc.status == "Closed" and not transactional_delivery_allowed(doc):
         frappe.throw("Reopen the conversation before sending")
     if doc.platform == "Demo":
         enabled_demo()
@@ -230,7 +265,7 @@ def send(channel, conversation, message_content, request_id):
 def options(channel):
     require_staff(); check_channel(channel)
     from hasaki_social_inbox.adapters import ready
-    return {"demo_enabled": bool(cint(frappe.conf.get("hasaki_social_demo_enabled"))),
+    return {'sales_flow_enabled':bool(frappe.conf.get('hasaki_messenger_sales_flow')),"standalone_demo": bool(frappe.conf.get("hasaki_handoff_demo_site")), "demo_enabled": bool(cint(frappe.conf.get("hasaki_social_demo_enabled"))),
         "live_send_enabled": ready(channel), "can_assign": manager(),
         "can_configure_messenger": frappe.session.user == "Administrator" or "System Manager" in frappe.get_roles(),
         "consultation_available": bool(frappe.db.exists("DocType", "HSK Consultation Request"))}

@@ -20,7 +20,13 @@ def _safety():
     policy = json.loads((ROOT / 'safety_policy.json').read_text(encoding='utf-8'))
     hooks = frappe.get_hooks('doc_events')
     relevant = {dt: hooks.get(dt, {}) for dt in ('*', *TARGETS)}
-    require(relevant == policy['doc_events'], 'Document hooks changed: audit side effects before importing')
+    approved = relevant == policy['doc_events']
+    if not approved and 'hasaki_social_inbox' in frappe.get_installed_apps():
+        # CRM02 extension has an explicit method allowlist and reviewed source
+        # hashes. Never accept arbitrary hooks or disable safety checks.
+        from hasaki_social_inbox.crm02_safety import validate_hooks
+        approved = validate_hooks(policy['doc_events'], relevant)
+    require(approved, 'Document hooks changed: audit side effects before importing')
     overrides = frappe.get_hooks('override_doctype_class')
     require(not any(overrides.get(dt) for dt in TARGETS), 'Transaction controller override requires audit')
     package = Path(__file__).parent

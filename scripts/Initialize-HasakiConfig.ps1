@@ -12,7 +12,7 @@ function New-PrivatePassword {
     return ([BitConverter]::ToString($bytes)).Replace('-', '').ToLowerInvariant()
 }
 $text = Get-Content -LiteralPath (Join-Path $repo '.env.example') -Raw
-$values = @{COMPOSE_PROJECT_NAME=$Project;HASAKI_SITE=$Site;HASAKI_HTTP_PORT=$HttpPort;HASAKI_SOCKET_PORT=$SocketPort;HASAKI_DB_ROOT_PASSWORD=(New-PrivatePassword);HASAKI_ADMIN_PASSWORD=(New-PrivatePassword)}
+$values = @{COMPOSE_PROJECT_NAME=$Project;HASAKI_SITE=$Site;HASAKI_HTTP_PORT=$HttpPort;HASAKI_SOCKET_PORT=$SocketPort;HASAKI_DB_ROOT_PASSWORD=(New-PrivatePassword);HASAKI_ADMIN_PASSWORD=(New-PrivatePassword);HASAKI_DEMO_PASSWORD=(New-PrivatePassword)}
 foreach ($key in $values.Keys) { $text = [regex]::Replace($text, '(?m)^'+$key+'=.*$', $key+'='+$values[$key]) }
 [IO.File]::WriteAllText([IO.Path]::GetFullPath($Path), $text, (New-Object Text.UTF8Encoding($false)))
 Write-Output 'Private config generated. Open this local file to obtain your Administrator password; do not share it.'

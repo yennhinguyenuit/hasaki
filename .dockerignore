@@ -9,3 +9,5 @@ backups
 **/*.hskenc
 test-results
 private-evidence
+
+**/hasaki_demo_login.json

@@ -35,10 +35,15 @@ def safe_pdf_operation(fn):
 
 
 def fail(message):
-    frappe.throw(message, frappe.ValidationError)
+    frappe.throw(frappe._(message), frappe.ValidationError)
 
 
 def test_customer(customer):
+    from hasaki_social_inbox import business_policy as policy
+    if customer and (policy.enabled() or frappe.conf.get('hasaki_messenger_sales_flow')):
+        from hasaki_social_inbox.crm02 import read_record
+        identity=read_record('DemoIdentity','Contact:'+customer)
+        if identity and identity.get('platform')=='Demo': return True
     first=frappe.db.get_value('Contact',customer,'first_name') if customer else ''
     return str(first or '').upper().startswith(('TEST - DEMO','TEST – DEMO'))
 
@@ -62,12 +67,12 @@ def context(conversation, lock=False, channel='Facebook'):
     if lock:
         doc = frappe.get_doc(s.CONVERSATION, doc.name, for_update=True)
         doc.check_permission('read')
-    if doc.status == 'Closed':
+    if lock and doc.status == 'Closed':
         fail('Reopen the conversation first')
     return doc
 
 
-def verified_customer(doc, confirmed):
+def verified_customer(doc, confirmed, require_order_permission=True):
     if str(confirmed) not in ('1', 'True', 'true') or not doc.customer:
         fail('Staff must verify the linked Contact with the customer before creating an order')
     frappe.get_doc('Contact', doc.customer).check_permission('read')
@@ -82,12 +87,14 @@ def verified_customer(doc, confirmed):
             fail('Linked Deal belongs to a different Contact')
         if doc.lead and deal.get('lead') and doc.lead != deal.lead:
             fail('Linked Deal and Lead do not match')
-    if not frappe.has_permission('HSK Order', 'create'):
+    if require_order_permission and not frappe.has_permission('HSK Order', 'create'):
         frappe.throw('Order creation is not permitted', frappe.PermissionError)
 
 
 @frappe.whitelist(methods=['GET'])
 def products(conversation, search='', channel='Facebook'):
+    from hasaki_social_inbox import business_policy as policy
+    if policy.enabled(): policy.require('products')
     context(conversation, channel=channel)
     if not isinstance(search, str) or len(search) > 100:
         fail('Invalid product search')
@@ -122,6 +129,10 @@ def cart_rows(items):
             'product_name': product.product_name, 'qty': int(qty), 'unit_price': str(price),
             'discount_amount': '0', 'line_total': str(price*qty),
             'cost_price': str(amount(product.get('custom_cost_price') or 0))})
+    quote=frappe.flags.get('hsk_checkout_quote')
+    if quote:
+        from hasaki_social_inbox.quotations import priced_rows
+        rows=priced_rows(rows,quote)
     return rows
 
 
@@ -165,7 +176,10 @@ def create_order(conversation, items, preview_token, request_id, identity_confir
 def _create_order(conversation, items, preview_token, request_id, identity_confirmed=0, shipping_total=0, channel='Facebook'):
     doc = context(conversation, lock=True, channel=channel); verified_customer(doc, identity_confirmed)
     if doc.platform == 'Demo':
-        fail('Demo supports previews only. Switch to a verified live conversation to create a real order')
+        s.enabled_demo()
+        from hasaki_social_inbox.demo_acceptance import permitted
+        if not permitted(doc) or not test_customer(doc.customer):
+            fail('Demo orders require an isolated demo site and a TEST Contact')
     if not isinstance(request_id, str) or not re.fullmatch(r'[A-Za-z0-9-]{16,64}', request_id):
         fail('Invalid order request ID')
     ikey = order_prefix(doc)+hashlib.sha256(request_id.encode()).hexdigest()[:32]
@@ -186,11 +200,11 @@ def _create_order(conversation, items, preview_token, request_id, identity_confi
         except (ValueError, AttributeError): fail('Invalid preview token')
         if expiry < time.time() or expiry > time.time()+600 or not hmac.compare_digest(sig, signature(data, expiry)):
             fail('Preview expired or cart, prices or CRM links changed. Review a new preview')
-        store='Messenger'+(' TEST - DEMO' if test_customer(doc.customer) else '')
+        store='Messenger'+(' TEST - DEMO' if doc.platform=='Demo' or test_customer(doc.customer) or frappe.flags.get('hsk_social_order_is_test') else '')
         order = frappe.get_doc({'doctype':'HSK Order', 'source_channel':'Manual', 'source_store':store,
             'integration_key':ikey, 'external_order_id':request_id, 'customer':doc.customer,
             'lead':doc.lead, 'deal':doc.deal, 'order_date':now_datetime(), 'status':'Pending',
-            'currency':'VND', 'grand_total':data['grand_total'], 'discount_total':0,
+            'currency':'VND', 'grand_total':data['grand_total'], 'discount_total':sum(Decimal(r['discount_amount']) for r in data['items']),
             'shipping_total':data['shipping_total'], 'items':[{k:v for k,v in r.items() if k!='product_name'} for r in data['items']]})
         order.insert()  # Normal A4.8 controller and permissions; no ignore_permissions.
         return {'order':order.name,'duplicate':False,'payment_status':order.payment_status}
@@ -213,7 +227,7 @@ def orders(conversation, channel='Facebook'):
     return rows
 
 
-def pdf_bytes(order):
+def pdf_bytes(order, extra_html=""):
     # Generated HTML uses only escaped text. No remote URLs, images or local paths.
     from frappe.utils.pdf import get_pdf
     def e(value): return escape(str(value or ''), quote=True)
@@ -223,7 +237,7 @@ def pdf_bytes(order):
     html = '<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:DejaVu Sans,sans-serif;font-size:12px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #aaa;padding:7px}</style></head><body>'+\
         ('<h1>TEST – DEMO · KHÔNG GIAO HÀNG / KHÔNG THU TIỀN</h1>' if test_order(order) else '')+\
         '<h1>HASAKI — PHIẾU XÁC NHẬN ĐƠN HÀNG</h1><p>Mã đơn: '+e(order.name)+'</p><p>Ngày: '+e(order.order_date)+\
-        '</p><p>Trạng thái: '+e(order.status)+' · Thanh toán: '+e(order.payment_status)+\
+        '</p><p>Trạng thái: '+e({'Pending':'Chờ xử lý','Processing':'Đang chuẩn bị','Shipping':'Đang giao','Completed':'Hoàn tất','Cancelled':'Đã hủy'}.get(order.status,order.status))+' · Thanh toán: '+e({'Pending':'Chưa thanh toán','Paid':'Đã thanh toán','Refunded':'Đã hoàn tiền','PartiallyRefunded':'Hoàn một phần'}.get(order.payment_status,order.payment_status))+\
         '</p><p>Phiếu xác nhận đặt hàng, không phải hóa đơn thuế hoặc chứng từ đã thanh toán.</p>'+\
         '<table><tr><th>SKU</th><th>Sản phẩm</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr>'+rows+\
         '</table><p>Phí giao hàng: '+e(money(order.shipping_total))+'</p><h2>Tổng: '+e(money(order.grand_total))+'</h2></body></html>'
@@ -231,6 +245,7 @@ def pdf_bytes(order):
     shipping=snapshot(order.name)
     if shipping:
         html=html.replace('</body>', '<h3>Giao hàng</h3><p>'+e(shipping.get('shipping_address'))+'</p><p>'+e(shipping.get('shipping_method'))+'</p><p>'+e(shipping.get('shipping_note'))+'</p></body>')
+    if extra_html: html=html.replace('</body>', extra_html+'</body>')
     data = get_pdf(html, options={'disable-local-file-access':'','disable-javascript':'','encoding':'UTF-8'})
     if not data.startswith(b'%PDF-') or len(data)>10*1024*1024: fail('Invalid PDF output')
     return data
@@ -256,7 +271,19 @@ def require_window(doc):
 @frappe.whitelist(methods=['POST'])
 @safe_pdf_operation
 def send_confirmation(conversation, order, request_id, channel='Facebook'):
+    from hasaki_social_inbox.social_roles import require_chat
+    require_chat()
     doc = context(conversation, lock=True, channel=channel); value = linked_order(doc,order)
+    if doc.platform=='Demo':
+        if not frappe.has_permission('HSK Order','print',doc=value):frappe.throw('Print permission required',frappe.PermissionError)
+        if not isinstance(request_id,str) or not re.fullmatch(r'[A-Za-z0-9-]{16,64}',request_id):fail('Invalid request ID')
+        demo_key=s.key('Demo',doc.provider_account_id,'Outbound',doc.name,request_id)
+        if frappe.db.exists(s.MESSAGE,demo_key):
+            previous=frappe.get_doc(s.MESSAGE,demo_key);info=json.loads(previous.attachments_json or '[]')
+            if not info or info[0].get('order')!=value.name:fail('Request ID reused with another order')
+            return {'name':demo_key,'delivery_status':previous.delivery_status,'duplicate':True,'demo':True}
+        from hasaki_social_inbox.attachments import send_binary
+        return send_binary(conversation,pdf_bytes(value),value.name+'.pdf',request_id,order=value.name)
     if doc.platform!='Facebook': fail('PDF sending requires a live Messenger conversation')
     if not frappe.has_permission('HSK Order','print',doc=value):
         frappe.throw('Print permission required',frappe.PermissionError)
@@ -300,7 +327,11 @@ def create_pending_payment(conversation,order,identity_confirmed=0,channel='Face
 
 def _create_pending_payment(conversation,order,identity_confirmed=0,channel='Facebook'):
     doc=context(conversation,lock=True,channel=channel);verified_customer(doc,identity_confirmed)
-    if doc.platform=='Demo':fail('Demo cannot create a Payment')
+    if doc.platform=='Demo':
+        s.enabled_demo()
+        from hasaki_social_inbox.demo_acceptance import permitted
+        if not permitted(doc) or not test_customer(doc.customer):
+            fail('Demo payments require an isolated demo site and a TEST Contact')
     value=linked_order(doc,order)
     value=frappe.get_doc('HSK Order',value.name,for_update=True)
     value.check_permission('read')

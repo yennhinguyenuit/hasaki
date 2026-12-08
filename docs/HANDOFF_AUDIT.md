@@ -1,5 +1,8 @@
 # Audit bàn giao Hasaki — 2026-11-29
 
+Bổ sung hiện hành30/11: [DEMO / LIVE DIRECT](DIRECT_DEMO_HANDOFF.md).
+Báo cáo dưới đây là baseline đã commit14f2816, không phải staging của thay đổi mới.
+
 Base `nhi`, HEAD trước commit bàn giao `3286354`. Báo cáo được chốt để tạo commit local
 sau khi chủ repository cho phép; SHA cuối tra bằng git log. Chưa push. Thay đổi phục vụ source handoff;
 không triển khai source mới lên `crm.localhost`. Xem `HANDOFF_FILES.txt` cho danh sách staged.

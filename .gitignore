@@ -34,3 +34,9 @@ htmlcov/
 *.handoff-tmp
 *.bak
 *.tmp
+
+**/hasaki_demo_login.json
+**/crm02_demo_logins.json
+**/crm02_acceptance_manager.json
+**/crm02_acceptance_scope.json
+**/CRM02_DEMO_ACCOUNTS.local.txt

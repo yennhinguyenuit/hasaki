@@ -356,6 +356,9 @@ def apply(record, data):
         elif outbound:
             save(message, {"provider_message_id": data["mid"], "provider_sent_ms": str(stamp)})
             status(message, "Sent", stamp)
+        # Inbound after_insert may create/link a Lead and save the parent.
+        # Re-read that locked row before advancing its timestamp; keep native version checks.
+        doc.reload()
         last = provider_time(stamp)
         if not doc.last_message_at or doc.last_message_at < last:
             save(doc, {"last_message_at": last})
@@ -432,6 +435,11 @@ def record_referral(doc, data, stamp):
         save(doc, {"last_referral_json": dump(data), "referral_at_ms": str(stamp)})
 
 
+def deleted_message_key(account, peer, mid):
+    """Private reset tombstone: exact message only; new IDs for the same peer remain valid."""
+    return digest(["deleted_message", str(account), str(peer), str(mid)])
+
+
 def record_event(account, event, field=None, envelope="messaging"):
     event_key = digest([account, envelope, field, event])
     if frappe.db.exists(EVENT, event_key):
@@ -440,6 +448,9 @@ def record_event(account, event, field=None, envelope="messaging"):
         kind, peer, stamp, data = decode_event(event, account, field)
     except (InvalidEvent, TypeError, AttributeError):
         kind, peer, stamp, data = "invalid", "", 0, {}
+    # A reset retains only exact Page/peer/Message-ID fingerprints, never a peer block.
+    if kind in ("messages", "message_echoes") and frappe.db.exists(EVENT, deleted_message_key(account, peer, data["mid"])):
+        return False
     record = frappe.get_doc({"doctype": EVENT, "name": event_key, "event_key": event_key,
         "provider_account_id": account, "event_type": kind, "external_user_id": peer,
         "occurred_ms": str(stamp), "processing_status": "Pending", "event_data": "{}"})

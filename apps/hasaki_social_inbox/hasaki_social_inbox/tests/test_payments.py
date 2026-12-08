@@ -43,8 +43,8 @@ class PaymentTests(unittest.TestCase):
     def test_cod_has_no_qr(self):
         self.request()
         with self.assertRaises(frappe.ValidationError):p.download_qr(self.doc.name,self.order.name,self.rid)
-    def test_manager_only_confirmation(self):
-        with patch.object(p,'manager',return_value=False):
+    def test_finance_only_confirmation(self):
+        with patch('hasaki_social_inbox.crm02.finance',return_value=False):
             with self.assertRaises(frappe.PermissionError):self.confirm()
     def test_attestation_required(self):
         with self.assertRaises(frappe.ValidationError):self.confirm(verified=0)

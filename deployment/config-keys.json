@@ -2,6 +2,13 @@
   "description": "Source Hasaki key/marker names only; some are internal, not operator settings",
   "keys": [
     "hasaki_business",
+    "hasaki_crm02_ack_email_template",
+    "hasaki_crm02_aftercare_seconds",
+    "hasaki_crm02_demo_aftercare_seconds",
+    "hasaki_crm02_demo_wait_seconds",
+    "hasaki_crm02_enabled",
+    "hasaki_crm02_wait_seconds",
+    "hasaki_crm02_wordpress_enabled",
     "hasaki_demo_transactions_v1",
     "hasaki_demo_v1",
     "hasaki_enable_demo_data",
@@ -10,10 +17,13 @@
     "hasaki_integration",
     "hasaki_messenger",
     "hasaki_messenger_inbound",
+    "hasaki_messenger_sales_flow",
     "hasaki_messenger_verify",
     "hasaki_social_changed",
     "hasaki_social_demo_enabled",
     "hasaki_social_inbox",
+    "hasaki_social_payment_simulation",
+    "hasaki_social_sales_led",
     "hasaki_woocommerce_stores"
   ]
 }

@@ -10,6 +10,7 @@ from datetime import timedelta
 from decimal import Decimal
 import json
 import frappe
+from frappe.core.doctype.comment.comment import get_document_comments
 from frappe.utils import getdate, get_datetime, now_datetime
 from hasaki_social_inbox import services as s, commerce as c, workflow as w, workspace as ws
 from hasaki_social_inbox.permissions import manager
@@ -40,7 +41,7 @@ FORMULAS = {
  'outstanding':'Số dư hiện tại của đơn đặt trong kỳ: grand_total trừ tổng Payment Paid, loại Cancelled; không tính khi có trạng thái hoàn tiền chưa đủ ledger.',
  'paid_orders':'Số đơn đặt trong kỳ có payment_status Paid hiện tại; không đồng nghĩa Completed.',
  'unpaid_orders':'Số đơn đặt trong kỳ có payment_status Pending hiện tại, gồm cả thu một phần.',
- 'funnel':'Cohort gồm hội thoại được tạo trong kỳ. Các bước nối tiếp dùng đúng hội thoại gốc, Lead/Deal/Order tạo trước cuối kỳ; thanh toán theo Paid.paid_at trước cuối kỳ. Liên kết hồ sơ là snapshot hiện tại, không tái dựng lịch sử relink. Đơn đi thẳng từ Contact không đưa vào funnel Lead→Deal.',
+ 'funnel':'Cohort gồm hội thoại được tạo trong kỳ. Các bước nối tiếp dùng đúng hội thoại gốc, Lead/Deal/Order tạo trước cuối kỳ; thanh toán theo Paid.paid_at trước cuối kỳ. Bao gồm liên kết hiện tại và PreviousJourney có chữ ký; mỗi bước đếm hội thoại duy nhất, không nhân đôi khi mua lại. Đơn đi thẳng từ Contact không đưa vào funnel Lead→Deal.',
 }
 
 
@@ -51,6 +52,12 @@ def is_test_conversation(doc):
     Meta App roles and message text are never used as TEST labels. Unlinked
     real webhook senders remain in business scope; Demo is a separate platform.
     """
+    # Practice is signed checkout metadata, never inferred from a customer's
+    # Facebook name. Live transport and TEST business cohort are independent.
+    from hasaki_social_inbox import crm02
+    for row in frappe.get_all('HSK Order',filters={'integration_key':['like',c.order_prefix(doc)+'%']},fields=['name']):
+        checkout=crm02.read_record('CheckoutOrder',row.name)
+        if checkout and checkout.get('conversation')==doc.name and checkout.get('is_test'):return True
     if doc.customer and c.test_customer(doc.customer):
         return True
     first = frappe.db.get_value('CRM Lead', doc.lead, 'first_name') if doc.lead else ''
@@ -123,7 +130,7 @@ def order_scope(conversations):
     for doc in conversations:
         if not doc.customer:continue
         rows=frappe.get_list('HSK Order',filters={'customer':doc.customer,'integration_key':['like',c.order_prefix(doc)+'%']},
-            fields=['name','order_date','status','payment_status','grand_total','customer','lead','deal'],page_length=10001)
+            fields=['name','order_date','status','payment_status','grand_total','customer','lead','deal','source_store'],page_length=10001)
         if len(rows)>10000:c.fail('Too many orders in the selected scope')
         for row in rows:row['conversation']=doc.name
         result.extend(rows)
@@ -151,6 +158,13 @@ def period_summary(conversations,messages,orders,leads,start,end):
 
 @frappe.whitelist(methods=['GET'])
 def dashboard(start_date,end_date,scope='business',assigned_to='',status=''):
+    from hasaki_social_inbox import social_roles
+    social_roles.require_tracking()
+    if social_roles.enabled() and social_roles.persona() == 'marketing':
+        from hasaki_social_inbox.social_analytics import dashboard as aggregate_dashboard
+        return aggregate_dashboard(start_date,end_date,scope,assigned_to,status)
+    from hasaki_social_inbox import business_policy as policy
+    if policy.enabled(): policy.require('tracking')
     if scope not in ('business','test','demo'):c.fail('Invalid data scope')
     if status not in ('','New','Open','Pending','Resolved','Closed'):c.fail('Invalid conversation status')
     start,end=bounds(start_date,end_date);previous_start=start-(end-start)
@@ -161,7 +175,10 @@ def dashboard(start_date,end_date,scope='business',assigned_to='',status=''):
     conversations=[d for d in conversations if scope=='demo' or is_test_conversation(d)==(scope=='test')]
     if status:conversations=[d for d in conversations if d.status==status]
     names=[d.name for d in conversations];messages=ws.messages_for(names);orders=order_scope(conversations)
-    lead_names={d.lead for d in conversations if d.lead}
+    if scope in ('business','test'):orders=[o for o in orders if c.test_order(o)==(scope=='test')]
+    from hasaki_social_inbox.conversation_state import journey_references
+    journey_links={d.name:journey_references(d) for d in conversations}
+    lead_names={j['lead'] for links in journey_links.values() for j in links if j['lead']}
     leads=[d for n in lead_names if (d:=ws.readable('CRM Lead',n))]
     current=period_summary(conversations,messages,orders,leads,start,end)
     previous=period_summary(conversations,messages,orders,leads,previous_start,start)
@@ -251,9 +268,18 @@ def dashboard(start_date,end_date,scope='business',assigned_to='',status=''):
             product=ws.readable('CRM Product',row.product)
             if not product:continue
             products.setdefault(product.name,{'name':product.name,'product_name':product.product_name,'image':product.image,'consultations':0,'quotes':0,'ordered_qty':0})['ordered_qty']+=row.qty
+    from hasaki_social_inbox import quotations
     for doc in conversations:
+        # Conversation quotations exist before Deal conversion. Count each
+        # immutable revision once, including revisions made before checkout.
+        for quote in quotations.listing(doc):
+            if not within(quote['creation'],start,end):continue
+            data=quotations.read(doc,quote['name'])
+            for row in data['items']:
+                product=ws.readable('CRM Product',row['product'])
+                if product:products.setdefault(product.name,{'name':product.name,'product_name':product.product_name,'image':product.image,'consultations':0,'quotes':0,'ordered_qty':0})['quotes']+=1
         if not doc.deal or not ws.readable('CRM Deal',doc.deal):continue
-        comments=frappe.get_list('Comment',filters={'reference_doctype':'CRM Deal','reference_name':doc.deal,'subject':['like',w.quote_subject(doc)+'%'],'creation':['between',[start,end-timedelta(microseconds=1)]]},fields=['name'],page_length=10001)
+        comments=get_document_comments('CRM Deal',doc.deal,fields=['name'],extra_filters=[['subject','like',w.quote_subject(doc)+'%'],['creation','between',[start,end-timedelta(microseconds=1)]]],page_length=10001)
         for comment in comments:
             try:data=w.read_quote(doc,comment.name)
             except (frappe.ValidationError,frappe.PermissionError):continue
@@ -262,7 +288,7 @@ def dashboard(start_date,end_date,scope='business',assigned_to='',status=''):
                 if product:products.setdefault(product.name,{'name':product.name,'product_name':product.product_name,'image':product.image,'consultations':0,'quotes':0,'ordered_qty':0})['quotes']+=1
     recent=ws.list_projection('Demo' if scope=='demo' else 'Live')
     recent=[r for r in recent if r.name in activity]
-    deals=[d for n in {row.deal for row in conversations if row.deal} if (d:=ws.readable('CRM Deal',n))]
+    deals=[d for n in {j['deal'] for links in journey_links.values() for j in links if j['deal']} if (d:=ws.readable('CRM Deal',n))]
     current['new_conversations']=sum(within(d.creation,start,end) for d in conversations)
     first_inbound={}
     for row in messages:
@@ -273,9 +299,16 @@ def dashboard(start_date,end_date,scope='business',assigned_to='',status=''):
     for row in recent:row['customer_stage']=lifecycle['stages'].get(row.name)
     current['unread_conversations']=sum(bool(r.unread_count) for r in recent)
     current['deals']=sum(within(d.creation,start,end) for d in deals)
+    from hasaki_social_inbox import crm02
+    current['consultation_requests']=sum(within(d.creation,start,end) and bool(crm02.case(d.name)) for d in leads)
+    current['converted_leads']=sum(within(d.creation,start,end) and bool(d.converted) for d in leads)
+    current['won_deals']=sum(within(d.creation,start,end) and d.status=='Won' for d in deals)
+    current['lost_deals']=sum(within(d.creation,start,end) and d.status=='Lost' for d in deals)
+    current['delivered_orders']=sum(within(o.order_date,start,end) and o.status!='Cancelled' and crm02.delivery(o.name).get('status')=='Delivered' for o in orders)
+    current['completed_orders']=sum(within(o.order_date,start,end) and o.status=='Completed' and o.payment_status=='Paid' for o in orders)
     cohort={d.name for d in conversations if within(d.creation,start,end)}
-    lead_cohort={d.name for d in conversations if d.name in cohort and any(x.name==d.lead and get_datetime(x.creation)<end for x in leads)}
-    deal_cohort={d.name for d in conversations if d.name in lead_cohort and any(x.name==d.deal and get_datetime(x.creation)<end for x in deals)}
+    lead_cohort={d.name for d in conversations if d.name in cohort and any(x.name==j['lead'] and get_datetime(x.creation)<end for x in leads for j in journey_links[d.name])}
+    deal_cohort={d.name for d in conversations if d.name in lead_cohort and any(x.name==j['deal'] and get_datetime(x.creation)<end for x in deals for j in journey_links[d.name])}
     cohort_orders=[o for o in orders if o.conversation in deal_cohort and o.status!='Cancelled' and get_datetime(o.order_date)<end]
     order_cohort={o.conversation for o in cohort_orders}
     paid_end=defaultdict(Decimal)

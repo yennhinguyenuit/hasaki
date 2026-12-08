@@ -9,6 +9,8 @@ import subprocess
 import uuid
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from bench_test_env import BASE_URL, SITE, bench_init, bench_command
+if SITE=='crm.localhost':raise RuntimeError('Legacy fixture UI tests require an independent DEMO site')
 
 parser=argparse.ArgumentParser()
 parser.add_argument('--browser',required=True)
@@ -17,8 +19,8 @@ args=parser.parse_args()
 marker='ui-messenger-events-'+uuid.uuid4().hex
 
 def docker(code):
-    init="import os,json,frappe\nos.chdir('/home/frappe/frappe-bench/sites');frappe.init(site='crm.localhost');frappe.connect();frappe.set_user('Administrator')\n"
-    result=subprocess.run(['docker','exec','-i','-w','/home/frappe/frappe-bench','crm-frappe-1','env/bin/python','-'],input=init+code+"\nfrappe.db.rollback();frappe.destroy()\n",text=True,encoding='utf-8',capture_output=True)
+    init=bench_init()
+    result=subprocess.run(bench_command(),input=init+code+"\nfrappe.db.rollback();frappe.destroy()\n",text=True,encoding='utf-8',capture_output=True)
     if result.returncode:
         raise RuntimeError('Local fixture operation failed; sensitive output suppressed')
     return json.loads(result.stdout)
@@ -59,7 +61,7 @@ print(json.dumps({'sid':session.sid,'conversation':doc.name,'account':account,'p
 '''.replace('MARKER',repr(marker)))
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,executable_path=args.browser)
-        base='http://crm.localhost:8000'
+        base=BASE_URL
         context=browser.new_context()
         context.add_cookies([{'name':'sid','value':fixture['sid'],'url':base,'httpOnly':True}])
         page=context.new_page();page.set_default_timeout(20000)

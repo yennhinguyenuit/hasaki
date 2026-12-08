@@ -5,6 +5,7 @@ Signed Comments retain request/proof/confirmation metadata without schema drift.
 Only managers can reconcile; no automatic receipt from an image or a QR scan.
 """
 import io,json,re,hmac,hashlib,os,tempfile
+from functools import wraps
 from decimal import Decimal
 from html import escape,unescape
 from pathlib import Path
@@ -15,6 +16,8 @@ from hasaki_social_inbox.permissions import manager
 
 
 def require_manager():
+    from hasaki_social_inbox.business_policy import enabled,require
+    if enabled():return require('configure')
     if not manager():frappe.throw('Chỉ quản lý được cấu hình hoặc xác nhận thanh toán',frappe.PermissionError)
 
 
@@ -49,7 +52,7 @@ def save_bank_settings(bank='',account_number='',account_holder='',enabled=1,mod
 
 
 def scope(conversation,order,lock=False):
-    doc=c.context(conversation,lock=lock);row=c.linked_order(doc,order)
+    doc=c.context(conversation,lock=lock);row=c.linked_order(doc,order);row.check_permission('read')
     if lock:row=frappe.get_doc('HSK Order',row.name,for_update=True)
     if row.status=='Cancelled':c.fail('Đơn đã hủy không được thu tiền')
     return doc,row
@@ -143,29 +146,50 @@ def summary(conversation,order):
             if value and value['conversation']==doc.name:requests.append(value)
         except (ValueError,TypeError,AttributeError,KeyError):continue
     return {'order':row.name,'total':str(row.grand_total),'paid':str(paid),'remaining':str(remaining),
-        'payments':rows,'requests':requests,'proofs':records('Proof',row.name),'confirmations':records('Confirmation',row.name),'can_confirm':manager(),'is_test':c.test_order(row),'mode':'Demo' if c.test_order(row) else 'COD','bank_mode':'Demo','partial_supported':True,'refund_supported':False}
+        'payments':rows,'requests':requests,'proofs':records('Proof',row.name),'confirmations':records('Confirmation',row.name),'can_confirm':__import__('hasaki_social_inbox.crm02',fromlist=['finance']).finance(),'can_configure_bank':(__import__('hasaki_social_inbox.business_policy',fromlist=['can']).can('configure') if __import__('hasaki_social_inbox.business_policy',fromlist=['enabled']).enabled() else manager()),'is_test':c.test_order(row),'mode':'Demo' if c.test_order(row) else 'COD','bank_mode':'Demo','partial_supported':True,'refund_supported':False,'server_time':str(now_datetime())}
+
+
+def payment_request_operation(fn):
+    """Authorize only this server operation; never a client-supplied doc flag."""
+    @wraps(fn)
+    def wrapped(conversation,order,*args,**kwargs):
+        from hasaki_social_inbox import business_policy as policy
+        if not policy.enabled():return fn(conversation,order,*args,**kwargs)
+        policy.require('payment_request')
+        doc,row=scope(conversation,order)
+        doc.check_permission('write')
+        if row.status not in ('Pending','Processing','Shipping'):c.fail('Đơn hàng không còn chờ thanh toán.')
+        previous=frappe.flags.get('hsk_payment_request_order')
+        frappe.flags.hsk_payment_request_order=row.name
+        try:return fn(conversation,order,*args,**kwargs)
+        finally:frappe.flags.hsk_payment_request_order=previous
+    return wrapped
 
 
 @frappe.whitelist(methods=['POST'])
+@payment_request_operation
 def create_request(conversation,order,method,request_id):
     request_id=globals()['request_id'](request_id)
     if method not in ('COD','Bank Transfer'):c.fail('Chọn COD hoặc chuyển khoản')
     with s.inbound_transaction('Facebook'):
-        doc,row=scope(conversation,order,True);row.check_permission('write')
+        previous_scope=frappe.flags.get('hsk_sales_payment_order');frappe.flags.hsk_sales_payment_order=order
+        try:doc,row=scope(conversation,order,True);row.check_permission('write')
+        except Exception:
+            frappe.flags.hsk_sales_payment_order=previous_scope;raise
         old=read_record('Request',request_id,row.name)
         if old:
             if old['conversation']!=doc.name or old['method']!=method:c.fail('Request ID reused')
             return {**old,'duplicate':True}
         rows,paid,remaining=totals(row)
         if remaining<=0:c.fail('Đơn hàng đã thu đủ tiền')
-        cfg=bank_settings() if manager() else (json.loads(bank_path().read_text()) if bank_path().exists() else {'enabled':True})
+        cfg=bank_settings() if __import__('hasaki_social_inbox.business_policy',fromlist=['technical']).technical() else (json.loads(bank_path().read_text()) if bank_path().exists() else {'enabled':True})
         if method=='Bank Transfer' and not cfg.get('enabled',True):c.fail('Yêu cầu chuyển khoản đang tắt')
         if method=='Bank Transfer' and not c.test_order(row):c.fail('QR TEST chỉ dành cho đơn TEST. QR thật cần phê duyệt và cấu hình riêng')
         pending=[p for p in rows if p.status=='Pending']
         if len(pending)!=1:c.fail('Cần một Payment Pending đã được tạo bởi quy trình đơn hàng')
-        payment=frappe.get_doc('HSK Payment',pending[0].name);payment.check_permission('write')
+        payment=frappe.get_doc('HSK Payment',pending[0].name)
         if c.amount(payment.amount)!=remaining:c.fail('Payment Pending không khớp số tiền còn phải thu')
-        payment.payment_method=method;payment.save()
+        payment.payment_method=method;payment.check_permission('write');payment.save()
         value={'request_id':request_id,'conversation':doc.name,'order':row.name,'payment':payment.name,'method':method,
             'amount':str(remaining),'reference':('HSKTEST ' if c.test_order(row) else 'HSK ')+row.name.replace('-',''),'mode':'Demo' if c.test_order(row) or method=='Bank Transfer' else 'Live','created_at':str(now_datetime()),'created_by':frappe.session.user}
         save_record('Request',request_id,row.name,value)
@@ -206,6 +230,8 @@ def download_qr(conversation,order,request):
 @frappe.whitelist(methods=['POST'])
 @c.safe_pdf_operation
 def send_request(conversation,order,request):
+    from hasaki_social_inbox import business_policy as policy
+    if policy.enabled():policy.require('payment_request')
     doc,row,value=get_request(conversation,order,request)
     _,_,remaining=totals(row)
     if c.amount(value['amount'])!=remaining or remaining<=0:c.fail('Yêu cầu không còn khớp số dư; tạo yêu cầu mới')
@@ -218,8 +244,10 @@ def send_request(conversation,order,request):
 
 @frappe.whitelist(methods=['POST'])
 def link_proof(conversation,order,payment,message):
+    from hasaki_social_inbox import business_policy as policy
+    if policy.enabled():policy.require('payment_request')
     with s.inbound_transaction('Facebook'):
-        doc,row=scope(conversation,order,True);p=frappe.get_doc('HSK Payment',payment);p.check_permission('write')
+        doc,row=scope(conversation,order,True);doc.check_permission('write');p=frappe.get_doc('HSK Payment',payment);p.check_permission('read')
         if p.order!=row.name or p.status!='Pending':c.fail('Chọn Payment Pending của đúng đơn')
         msg=frappe.get_doc(s.MESSAGE,message);msg.check_permission('read')
         if msg.conversation!=doc.name or msg.direction!='Inbound':c.fail('Chứng từ phải là tin nhắn đến của đúng khách')
@@ -233,7 +261,9 @@ def link_proof(conversation,order,payment,message):
 
 @frappe.whitelist(methods=['POST'])
 def confirm_payment(conversation,order,payment,amount,method,transaction_id,paid_at,request_id,note='',verified=0):
-    require_manager();request_id=globals()['request_id'](request_id)
+    from hasaki_social_inbox.crm02 import finance
+    if not finance():frappe.throw('Chỉ Sale phụ trách hoặc Quản lý được đối soát thanh toán.',frappe.PermissionError)
+    request_id=globals()['request_id'](request_id)
     if str(verified) not in ('1','true','True'):c.fail('Phải xác nhận đã đối chiếu số tiền thực nhận')
     if method not in ('COD','Bank Transfer'):c.fail('Phương thức không hợp lệ')
     tx=str(transaction_id or '').strip()
@@ -248,29 +278,34 @@ def confirm_payment(conversation,order,payment,amount,method,transaction_id,paid
     if when>now_datetime():c.fail('Thời điểm thu không được ở tương lai')
     with frappe.cache.lock('hsk-payment-tx-'+s.key(tx),timeout=30,blocking_timeout=5):
       with s.inbound_transaction('Facebook'):
-        doc,row=scope(conversation,order,True);row.check_permission('write')
-        is_test=c.test_order(row)
-        if not is_test and method=='Bank Transfer':c.fail('Chuyển khoản thật chưa bật; cần cấu hình và phê duyệt riêng')
-        if is_test and not tx.startswith('TEST-'):c.fail('Mã giao dịch TEST phải bắt đầu TEST-')
-        value={'conversation':doc.name,'order':row.name,'payment':payment,'amount':str(received),'method':method,'transaction_id':tx,'paid_at':str(when),'note':str(note)}
-        previous=read_record('Confirmation',request_id,row.name)
-        if previous:
-            if any(previous.get(k)!=v for k,v in value.items()):c.fail('Request ID reused with different confirmation')
-            return {**previous,'duplicate':True}
-        if when<get_datetime(row.order_date):c.fail('Thời điểm thu không được trước ngày đặt hàng')
-        rows,paid,remaining=totals(row)
-        if received>remaining:c.fail('Không được thu vượt số tiền còn phải thu')
-        p=frappe.get_doc('HSK Payment',payment,for_update=True);p.check_permission('write')
-        if p.order!=row.name or p.status!='Pending' or c.amount(p.amount)!=remaining:c.fail('Payment đã thay đổi; tải lại trước khi xác nhận')
-        if frappe.db.exists('HSK Payment',{'transaction_id':tx}):c.fail('Mã giao dịch đã được sử dụng')
-        if received==remaining:
-            p.amount=received;p.status='Paid';p.payment_method=method;p.transaction_id=tx;p.paid_at=when;p.save();receipt=p
-        else:
-            p.amount=remaining-received;p.save()
-            receipt=frappe.get_doc({'doctype':'HSK Payment','order':row.name,'amount':received,'status':'Paid','payment_method':method,'transaction_id':tx,'paid_at':when,'payment_integration_key':'social:receipt:'+request_id});receipt.insert()
-        value.update(request_id=request_id,receipt=receipt.name,confirmed_by=frappe.session.user,confirmed_at=str(now_datetime()),remaining=str(remaining-received),is_test=is_test)
-        save_record('Confirmation',request_id,row.name,value)
-        return {**value,'duplicate':False}
+        previous_scope=frappe.flags.get('hsk_sales_payment_order');frappe.flags.hsk_sales_payment_order=order
+        try:
+            try:doc,row=scope(conversation,order,True);row.check_permission('write')
+            except Exception:
+                frappe.flags.hsk_sales_payment_order=previous_scope;raise
+            is_test=c.test_order(row)
+            if not is_test and method=='Bank Transfer':c.fail('Chuyển khoản thật chưa bật; cần cấu hình và phê duyệt riêng')
+            if is_test and not tx.startswith('TEST-'):c.fail('Mã giao dịch TEST phải bắt đầu TEST-')
+            value={'conversation':doc.name,'order':row.name,'payment':payment,'amount':str(received),'method':method,'transaction_id':tx,'paid_at':str(when),'note':str(note)}
+            previous=read_record('Confirmation',request_id,row.name)
+            if previous:
+                if any(previous.get(k)!=v for k,v in value.items()):c.fail('Request ID reused with different confirmation')
+                return {**previous,'duplicate':True}
+            if when<get_datetime(row.order_date):c.fail('Thời điểm thu không được trước ngày đặt hàng')
+            rows,paid,remaining=totals(row)
+            if received>remaining:c.fail('Không được thu vượt số tiền còn phải thu')
+            p=frappe.get_doc('HSK Payment',payment,for_update=True);p.check_permission('write')
+            if p.order!=row.name or p.status!='Pending' or c.amount(p.amount)!=remaining:c.fail('Payment đã thay đổi; tải lại trước khi xác nhận')
+            if frappe.db.exists('HSK Payment',{'transaction_id':tx}):c.fail('Mã giao dịch đã được sử dụng')
+            if received==remaining:
+                p.amount=received;p.status='Paid';p.payment_method=method;p.transaction_id=tx;p.paid_at=when;p.save();receipt=p
+            else:
+                p.amount=remaining-received;p.save()
+                receipt=frappe.get_doc({'doctype':'HSK Payment','order':row.name,'amount':received,'status':'Paid','payment_method':method,'transaction_id':tx,'paid_at':when,'payment_integration_key':'social:receipt:'+request_id});receipt.insert()
+            value.update(request_id=request_id,receipt=receipt.name,confirmed_by=frappe.session.user,confirmed_at=str(now_datetime()),remaining=str(remaining-received),is_test=is_test)
+            save_record('Confirmation',request_id,row.name,value)
+            return {**value,'duplicate':False}
+        finally:frappe.flags.hsk_sales_payment_order=previous_scope
 
 
 def receipt(conversation,order,request):
@@ -299,7 +334,7 @@ def send_receipt(conversation,order,request):
     doc,row=scope(conversation,order)
     value=read_record('Confirmation',request,row.name)
     if not value or value['conversation']!=doc.name:c.fail('Không tìm thấy phiếu')
-    key=s.key('Facebook',doc.provider_account_id,'Outbound',doc.name,get_request_id)
+    key=s.key(doc.platform,doc.provider_account_id,'Outbound',doc.name,get_request_id)
     if frappe.db.exists(s.MESSAGE,key):
         msg=frappe.get_doc(s.MESSAGE,key);return {'name':key,'delivery_status':msg.delivery_status,'duplicate':True}
     return send_binary(conversation,receipt(conversation,order,request),order+'-payment'+('-TEST' if value['is_test'] else '')+'.pdf',get_request_id)

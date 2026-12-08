@@ -54,8 +54,15 @@ def provider_send(cfg,recipient,data,filename,mime,metadata):
     except (requests.RequestException,ValueError,TypeError,AttributeError):return {'status':'Pending','error':'delivery_unknown'}
 
 
-def send_binary(conversation,data,filename,request_id,quote=None,payment_request=None):
+def send_binary(conversation,data,filename,request_id,quote=None,payment_request=None,order=None):
+    from hasaki_social_inbox.social_roles import require_chat
+    require_chat()
     doc=c.context(conversation)
+    from hasaki_social_inbox.conversation_state import transactional_delivery_allowed
+    if doc.status=='Closed' and not transactional_delivery_allowed(doc):c.fail('Hội thoại đã đóng; không gửi thêm tệp tư vấn.')
+    if doc.platform=='Demo':
+        from hasaki_social_inbox.demo_media import send
+        return send(doc,data,filename,request_id,quote,payment_request,order)
     if doc.platform!='Facebook':c.fail('Attachments require Messenger')
     cfg=configured('Facebook',sending=True,account=doc.provider_account_id);c.require_window(doc)
     mime,filename=normalize_file(data,filename)
@@ -68,12 +75,16 @@ def send_binary(conversation,data,filename,request_id,quote=None,payment_request
             return {'name':key,'delivery_status':previous.delivery_status,'error_code':previous.error_code,'duplicate':True}
         msg=frappe.get_doc({'doctype':s.MESSAGE,'name':key,'message_key':key,'conversation':doc.name,
             'external_message_id':request_id,'direction':'Outbound','sender':frappe.session.user,
-            'message_content':('Yêu cầu thanh toán TEST – DEMO: '+payment_request['order']+' · '+payment_request['amount']+' VND · '+payment_request['reference']+' · ' if payment_request else 'Báo giá PDF: ' if quote else 'Ảnh: ' if mime.startswith('image/') else 'Tệp: ')+filename,
+            'message_content':('Yêu cầu thanh toán TEST – DEMO: '+payment_request['order']+' · '+payment_request['amount']+' VND · '+payment_request['reference']+' · ' if payment_request else 'Báo giá: ' if quote else 'Ảnh: ' if mime.startswith('image/') else 'Tệp: ')+filename,
             'sent_at':frappe.utils.now_datetime(),'delivery_status':'Pending','message_origin':'CRM Attachment'})
         msg.flags.name_set=True;s.internal(msg).insert(ignore_permissions=True)
         from frappe.utils.file_manager import save_file
         saved=save_file(filename,data,s.MESSAGE,key,is_private=1)
         info={'type':'image' if mime.startswith('image/') else 'file','filename':filename,'private_file':saved.name,'mime':mime,'size':len(data),'sha256':digest}
+        if order:
+            linked=frappe.get_doc('HSK Order',order);linked.check_permission('read')
+            if linked.customer!=doc.customer or linked.lead!=doc.lead or linked.deal!=doc.deal:c.fail('Order does not belong to conversation')
+            info['order']=order
         if quote:info['quote']=quote
         if payment_request:info['payment_request']={k:payment_request[k] for k in ('order','amount','reference','mode','request_id')}
         msg.attachments_json=json.dumps([info]);s.internal(msg).save(ignore_permissions=True)
@@ -95,7 +106,7 @@ def send_binary(conversation,data,filename,request_id,quote=None,payment_request
 @guarded
 def upload(conversation,request_id):
     doc=c.context(conversation)
-    configured('Facebook',sending=True,account=doc.provider_account_id)
+    if doc.platform!='Demo':configured('Facebook',sending=True,account=doc.provider_account_id)
     file=frappe.local.request.files.get('file')
     if not file:c.fail('Chọn ảnh hoặc PDF để gửi')
     data=file.stream.read(10*1024*1024+1)
@@ -105,10 +116,16 @@ def upload(conversation,request_id):
 @frappe.whitelist(methods=['POST'])
 @guarded
 def send_quote_pdf(conversation,quote,request_id,identity_confirmed=0):
+    # Compatibility endpoint: quotations are sent as PNG only.
+    from hasaki_social_inbox.quotations import send
+    return send(conversation,quote,request_id,identity_confirmed)
+
+
+def _legacy_quote_pdf_disabled(conversation,quote,request_id,identity_confirmed=0):
     doc=c.context(conversation);c.verified_customer(doc,identity_confirmed)
-    configured('Facebook',sending=True,account=doc.provider_account_id)
+    if doc.platform!='Demo':configured('Facebook',sending=True,account=doc.provider_account_id)
     w.read_quote(doc,quote)
-    key=s.key('Facebook',doc.provider_account_id,'Outbound',doc.name,request_id)
+    key=s.key(doc.platform,doc.provider_account_id,'Outbound',doc.name,request_id)
     if frappe.db.exists(s.MESSAGE,key):
         previous=frappe.get_doc(s.MESSAGE,key);info=json.loads(previous.attachments_json or '[]')
         if not info or info[0].get('quote')!=quote:c.fail('Request ID reused with different quotation')

@@ -2,7 +2,7 @@
 
 No webhook calls this module. Every mutation checks the conversation plus native
 document permissions, runs in one serialized transaction and leaves native history.
-Demo permits reading and quote previews only. Provider sends stay in services.
+Demo CRM writes require an isolated installer-owned site. Provider sends stay in services.
 """
 import hashlib
 import json
@@ -12,6 +12,7 @@ from decimal import Decimal
 from html import escape, unescape
 
 import frappe
+from frappe.core.doctype.comment.comment import get_document_comments
 from frappe.utils import get_datetime, now_datetime
 from hasaki_social_inbox import commerce as c, services as s
 from hasaki_social_inbox.permissions import app_permission, manager
@@ -20,7 +21,10 @@ from hasaki_social_inbox.permissions import app_permission, manager
 def active(conversation, channel, write=False):
     doc = c.context(conversation, lock=write, channel=channel)
     if write and doc.platform == 'Demo':
-        c.fail('Demo previews do not write Lead, Deal, Task or Order. Use a verified live conversation')
+        s.enabled_demo()
+        from hasaki_social_inbox.demo_acceptance import permitted
+        if not permitted(doc):
+            c.fail('Demo CRM writes require an isolated site or an operator-approved TEST scope')
     return doc
 
 
@@ -57,6 +61,8 @@ def request_key(doc, action, request_id):
 
 
 def eligible_users():
+    from hasaki_social_inbox import social_roles
+    if social_roles.enabled(): return social_roles.available_sales()
     # Reuse the group's rule membership and User availability, without rotating
     # last_user or changing the shared rule. Native Lead owner assignment creates
     # the ToDo before generic Assignment Rule runs, preventing an extra rotation.
@@ -86,17 +92,26 @@ def summary(conversation, channel='Facebook'):
         'deal_statuses':frappe.get_all('CRM Deal Status',fields=['name','type'])}
     for kind in ('lead','deal'):
         if doc.get(kind):
+            doctype='CRM Deal' if kind=='deal' else 'CRM Lead'
+            # Conversation access is independent of linked CRM ownership, in
+            # both the legacy and five-department flows. Never widen CRM access
+            # just to render the chat sidebar.
+            if not frappe.db.exists(doctype,doc.get(kind)) or not frappe.has_permission(doctype,'read',doc.get(kind)):
+                continue
             row=target(doc,kind)
             value[kind]={f:row.get(f) for f in ('name','status','modified','lead_owner','deal_owner','converted','total','net_total','lost_reason','lost_notes') if row.meta.has_field(f) or f in ('name','modified')}
             # Carry the full concurrency token explicitly across the HTTP API.
             value[kind]['modified']=str(row.modified)
             value[kind]['version']=document_version(row)
-    if doc.lead or doc.deal:
-        ref=target(doc)
+            value[kind]['can_write']=bool(frappe.has_permission(row.doctype,'write',row))
+    if value['lead'] or value['deal']:
+        ref=target(doc,'deal' if value['deal'] else 'lead')
         value['tasks']=frappe.get_list('CRM Task',filters={'reference_doctype':ref.doctype,'reference_docname':ref.name},fields=['name','title','status','due_date','assigned_to','modified','description'],order_by='due_date',page_length=50)
         for task in value['tasks']:task['app_owned']=task.pop('description',None)=='HSK CRM02 '+doc.name
-    if doc.deal:
-        value['quotes']=frappe.get_list('Comment',filters={'reference_doctype':'CRM Deal','reference_name':doc.deal,'subject':['like',quote_subject(doc)+'%']},fields=['name','creation','owner'],order_by='creation desc',page_length=20)
+    if value['deal']:
+        value['quotes']=get_document_comments('CRM Deal',doc.deal,fields=['name','creation','owner'],extra_filters=[['subject','like',quote_subject(doc)+'%']],order_by='creation desc',page_length=20)
+    from hasaki_social_inbox import quotations
+    value['quotes']=quotations.listing(doc)+value['quotes']
     return value
 
 
@@ -118,20 +133,19 @@ def _create_lead(conversation,first_name,last_name='',email='',mobile_no='',chan
     # Identity collisions require staff resolution; never auto-merge by phone/email.
     for field,value in (('email',email),('mobile_no',mobile_no)):
         if value and frappe.db.exists('CRM Lead',{field:value}):c.fail('A Lead already has this contact detail. Verify and link it first')
+    from hasaki_social_inbox import crm02
     if manual_owner:
         if not manager():frappe.throw('Manager permission required for manual assignment',frappe.PermissionError)
-        if not app_permission(manual_owner) or not frappe.db.get_value('User',manual_owner,'enabled') or frappe.db.get_value('User',manual_owner,'user_type')!='System User':
-            c.fail('Manual owner must be enabled CRM staff')
-        owner=manual_owner
-    else:owner=available_owner()
-    source='Facebook'
+        if manual_owner not in eligible_users():c.fail('Manual owner must be Available in the existing assignment rule')
+    ack=crm02.acknowledge_conversation(doc)
     lead=frappe.get_doc({'doctype':'CRM Lead','first_name':first_name,'last_name':last_name,
-        'email':email or None,'mobile_no':mobile_no or None,'source':source,'status':'New','lead_owner':owner})
+        'email':email or None,'mobile_no':mobile_no or None,'source':'Facebook','status':'New'})
+    lead.flags.crm02_conversation=doc.name
+    lead.flags.crm02_ack=ack
+    lead.flags.crm02_requested_owner=manual_owner or None
     lead.insert()
-    doc.lead=lead.name
-    if not doc.assigned_to:doc.assigned_to=owner
-    s.internal(doc).save(ignore_permissions=True)
-    return {'lead':lead.name,'assigned_to':owner,'assignment_mode':'Manual' if manual_owner else 'Available','duplicate':False}
+    lead.reload();doc.reload()
+    return {'lead':lead.name,'assigned_to':lead.lead_owner,'assignment_mode':'Queued' if not lead.lead_owner else 'Available','duplicate':False}
 
 
 @frappe.whitelist(methods=['POST'])
@@ -140,8 +154,11 @@ def convert_lead(conversation, identity_confirmed=0, channel='Facebook'):
 
 
 def _convert_lead(conversation,identity_confirmed=0,channel='Facebook'):
+    from hasaki_social_inbox import business_policy as policy
+    if policy.enabled() and not policy.technical() and frappe.flags.get('hsk_qualify_conversation')!=conversation:
+        frappe.throw('Sử dụng hành động xác nhận đủ điều kiện và bàn giao Kinh doanh.',frappe.PermissionError)
     doc=active(conversation,channel,True)
-    c.verified_customer(doc,identity_confirmed)
+    c.verified_customer(doc,identity_confirmed,require_order_permission=False)
     lead=target(doc,'lead','write')
     if not frappe.has_permission('CRM Deal','create'):frappe.throw('Deal create permission required',frappe.PermissionError)
     if doc.deal:
@@ -158,7 +175,13 @@ def _convert_lead(conversation,identity_confirmed=0,channel='Facebook'):
     deal=frappe.get_doc('CRM Deal',name);deal.check_permission('read')
     contacts={r.contact for r in deal.contacts}
     if doc.customer not in contacts and deal.get('contact') != doc.customer:c.fail('Existing Deal Contact mismatch')
-    doc.deal=name;s.internal(doc).save(ignore_permissions=True)
+    # CRM02 Deal hooks may already have linked this conversation during native
+    # conversion. Refresh before saving; retain Frappe's concurrency validation.
+    doc.reload()
+    if doc.deal != name:
+        doc.deal=name;s.internal(doc).save(ignore_permissions=True)
+    from hasaki_social_inbox.crm02 import converted_links
+    converted_links(lead.name,name)
     return {'deal':name,'duplicate':False}
 
 
@@ -194,7 +217,7 @@ def _add_note(conversation,note,request_id,channel='Facebook'):
         return {'name':name,'duplicate':True}
     comment=frappe.get_doc({'doctype':'Comment','name':name,'comment_type':'Comment','subject':'HSK CRM02 '+doc.name,
         'reference_doctype':value.doctype,'reference_name':value.name,'content':content})
-    comment.flags.name_set=True;comment.insert()
+    comment.flags.name_set=True;comment.insert(ignore_permissions=True)
     return {'name':comment.name,'duplicate':False}
 
 
@@ -226,6 +249,8 @@ def save_quote(conversation,items,preview_token,request_id,identity_confirmed=0,
 
 
 def _save_quote(conversation,items,preview_token,request_id,identity_confirmed=0,channel='Facebook'):
+    from hasaki_social_inbox import business_policy as policy
+    if policy.enabled():policy.require('quote')
     doc=active(conversation,channel,True);c.verified_customer(doc,identity_confirmed)
     deal=target(doc,'deal','write');name=request_key(doc,'quote',request_id)
     if frappe.db.exists('Comment',name):
@@ -247,13 +272,18 @@ def _save_quote(conversation,items,preview_token,request_id,identity_confirmed=0
     data['quote_signature']=c.signature(data,0)
     comment=frappe.get_doc({'doctype':'Comment','name':name,'comment_type':'Comment','subject':quote_subject(doc)+name,
         'reference_doctype':'CRM Deal','reference_name':deal.name,'content':'<pre>'+escape(json.dumps(data,ensure_ascii=False,sort_keys=True))+'</pre>'})
-    comment.flags.name_set=True;comment.insert()
+    comment.flags.name_set=True;comment.insert(ignore_permissions=True)
     return {'quote':name,'duplicate':False,'total':data['grand_total']}
 
 
 def read_quote(doc,name):
+    from hasaki_social_inbox.quotations import read
+    current=read(doc,name)
+    if current:return current
     target(doc,'deal')
-    row=frappe.get_doc('Comment',name);row.check_permission('read')
+    row=frappe.get_doc('Comment',name)
+    permitted=get_document_comments('CRM Deal',doc.deal,fields=['name'],extra_filters=[['name','=',name]],page_length=1)
+    if not permitted:frappe.throw('Quotation access denied',frappe.PermissionError)
     if row.reference_doctype!='CRM Deal' or row.reference_name!=doc.deal or not (row.subject or '').startswith(quote_subject(doc)):
         frappe.throw('Quotation belongs to another conversation',frappe.PermissionError)
     try:
@@ -305,6 +335,23 @@ def _schedule_task(conversation,purpose,due_date,request_id,channel='Facebook'):
     if purpose not in ('followup','aftercare'):c.fail('Invalid task purpose')
     due=get_datetime(due_date)
     if not 0 < (due-now_datetime()).total_seconds() <= 366*86400:c.fail('Task due date must be within the next year')
+    from hasaki_social_inbox import crm02
+    state=crm02.case(doc.lead,lock=True) if doc.lead else None
+    if state:
+        if purpose=='aftercare':
+            eligible=[r.name for r in c.orders(doc.name) if r.status=='Completed' and crm02.complete_conditions(frappe.get_doc('HSK Order',r.name))]
+            if not eligible:c.fail('Aftercare requires a completed, delivered and reconciled order')
+            return {'task':crm02.open_task(state,purpose,get_datetime(due_date),eligible[0]),'duplicate':True}
+        if state['phase'] not in ('Waiting','Follow-up Due'):c.fail('Record an actual contact before scheduling a follow-up')
+        if not state.get('cycle'):c.fail('No active contact cycle')
+        if int(state.get('followups') or 0)>=1:c.fail('This cycle already used its one follow-up contact')
+        task=crm02.open_task(state,purpose,get_datetime(due_date))
+        state.update(followup_task=task,phase='Follow-up Due',task_due=str(get_datetime(due_date)),wait_until=None)
+        crm02.save_case(state)
+        return {'task':task,'duplicate':True}
+
+    due=get_datetime(due_date)
+    if not 0 < (due-now_datetime()).total_seconds() <= 366*86400:c.fail('Task due date must be within the next year')
     name=request_key(doc,'task',request_id)
     title=('CRM02 Follow-up ' if purpose=='followup' else 'CRM02 Aftercare ')+doc.name
     if frappe.db.exists('Comment',name):
@@ -322,7 +369,7 @@ def _schedule_task(conversation,purpose,due_date,request_id,channel='Facebook'):
     task.insert()  # CRM Task uses the native integer auto-increment name.
     marker=frappe.get_doc({'doctype':'Comment','name':name,'comment_type':'Comment','subject':'HSK Task '+doc.name,
         'reference_doctype':'CRM Task','reference_name':str(task.name),'content':'<p>CRM02 request marker</p>'})
-    marker.flags.name_set=True;marker.insert()
+    marker.flags.name_set=True;marker.insert(ignore_permissions=True)
     return {'task':task.name,'duplicate':False}
 
 
@@ -333,6 +380,8 @@ def complete_task(conversation,task,status='Done',channel='Facebook'):
 
 def _complete_task(conversation,task,status='Done',channel='Facebook'):
     doc=active(conversation,channel,True);row=frappe.get_doc('CRM Task',task);row.check_permission('write')
+    from hasaki_social_inbox.crm02 import task_metadata
+    if task_metadata(task):c.fail('Record the CRM02 contact or aftercare outcome before completing this task')
     valid={('CRM Lead',doc.lead),('CRM Deal',doc.deal)}
     if (row.reference_doctype,row.reference_docname) not in valid or row.description!='HSK CRM02 '+doc.name:frappe.throw('Task belongs to another conversation',frappe.PermissionError)
     if status not in ('Done','Canceled'):c.fail('Invalid task outcome')

@@ -1,6 +1,7 @@
 import frappe
 import hashlib
 import re
+import json
 from pathlib import Path
 from frappe.website.page_renderers.template_page import TemplatePage
 
@@ -17,8 +18,17 @@ class CRMInboxRenderer(TemplatePage):
         if app_permission():
             from frappe.utils.jinja_globals import include_script
             assets = stylesheet('social.css') + stylesheet('team-theme.css') + stylesheet('branding.css')
+            from hasaki_social_inbox.business_policy import capabilities
+            assets += '<script>window.hasaki_capabilities='+json.dumps(capabilities(),ensure_ascii=True).replace('<','\\u003c')+';</script>'
+            from hasaki_social_inbox.social_roles import projection
+            assets += '<script>window.hasaki_social_responsibilities='+json.dumps(projection(),ensure_ascii=True).replace('<','\\u003c')+';</script>'
             assets += '<script>window.hasaki_social_boot={dev_server:'+str(int(bool(frappe.conf.get('developer_mode'))))+'};</script>'
             assets += str(include_script('social.bundle.js'))
+        from hasaki_social_inbox.business_policy import enabled as business_enabled, technical
+        destination = '<script>window.hasaki_initial_destination=location.pathname.replace(/^\\/crm/," ".trim())+location.search;'
+        if business_enabled() and not technical():
+            destination += 'if(["","/"].includes(location.pathname.replace(/^\\/crm/,""))){history.replaceState(null,"","/crm/workspace"+location.search);window.hasaki_initial_destination="/workspace"+location.search;}'
+        html = html.replace('</head>', destination+'</script></head>')
         html = shell_class(html).replace('</body>', assets+'</body>')
         from hasaki_social_inbox.branding import html_identity
         return self.build_response(html_identity(html))

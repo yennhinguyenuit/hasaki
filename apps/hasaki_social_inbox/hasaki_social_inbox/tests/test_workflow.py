@@ -6,13 +6,16 @@ from unittest.mock import patch
 
 import frappe
 from frappe.utils import add_to_date,now_datetime
-from hasaki_social_inbox import workflow as w,commerce as c,services as s
+from hasaki_social_inbox import workflow as w,commerce as c,services as s,crm02 as b
 
 
 class WorkflowTests(unittest.TestCase):
     def setUp(self):
         self.enqueue=patch.object(frappe,'enqueue');self.enqueue.start()
         self.user=frappe.session.user;frappe.set_user('Administrator');frappe.db.savepoint('workflow_case')
+        # This legacy suite isolates provider transport; real DEMO acknowledgements
+        # and native assignment are exercised in test_crm02, not claimed live here.
+        self.ack=patch.object(b,'acknowledge_conversation',return_value={'ack_at':str(now_datetime()),'ack_ref':None,'ack_channel':'Messenger'});self.ack.start()
         self.peer='workflow-fixture-'+uuid.uuid4().hex
         row=s.ingest('Facebook','synthetic-workflow-page',self.peer,self.peer,self.peer,'CRM02 synthetic fixture')
         self.doc=frappe.get_doc(s.CONVERSATION,row['conversation'])
@@ -23,13 +26,10 @@ class WorkflowTests(unittest.TestCase):
 
     def tearDown(self):
         frappe.db.rollback(save_point='workflow_case');frappe.set_user(self.user);frappe.realtime.clear_realtime_log()
-        self.enqueue.stop()
+        self.ack.stop();self.enqueue.stop()
 
     def lead(self):
-        # Availability is simulated only for fixture creation. The real site has
-        # no Available user, tested separately; no User or rule is edited.
-        with patch.object(w,'available_owner',return_value='Administrator'):
-            result=w._create_lead(self.doc.name,'Synthetic CRM02 '+self.peer)
+        result=w._create_lead(self.doc.name,'Synthetic CRM02 '+self.peer)
         self.doc.reload();return frappe.get_doc('CRM Lead',result['lead'])
 
     def deal(self):
@@ -47,10 +47,11 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('Ready to Close',[r.name for r in value['deal_statuses']])
         self.assertEqual(value['available_staff_count'],len(w.eligible_users()))
 
-    def test_no_available_user_rejected_without_rule_mutation(self):
+    def test_no_available_user_queues_without_rule_mutation(self):
         rules=frappe.get_all('Assignment Rule',fields=['name','modified','last_user'])
-        with patch.object(w,'eligible_users',return_value=[]):
-            with self.assertRaises(frappe.ValidationError):w._create_lead(self.doc.name,'Synthetic lead')
+        with patch.object(b,'users_for_rule',return_value=[]):
+            result=w._create_lead(self.doc.name,'Synthetic lead')
+        self.assertEqual(result['assignment_mode'],'Queued')
         self.assertEqual(rules,frappe.get_all('Assignment Rule',fields=['name','modified','last_user']))
 
     def test_lead_explicit_creation_and_conversation_dedup(self):
@@ -58,9 +59,10 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(again['lead'],value.name);self.assertTrue(again['duplicate'])
         self.assertEqual(value.source,'Facebook');self.assertEqual(value.status,'New')
 
-    def test_explicit_owner_keeps_native_rule_unchanged(self):
-        before=frappe.get_all('Assignment Rule',fields=['name','modified','last_user']);self.lead()
-        self.assertEqual(before,frappe.get_all('Assignment Rule',fields=['name','modified','last_user']))
+    def test_native_todo_is_owner_writer(self):
+        lead=self.lead()
+        self.assertTrue(frappe.db.exists('ToDo',{'reference_type':'CRM Lead','reference_name':lead.name,
+            'allocated_to':lead.lead_owner,'status':'Open'}))
 
     def test_duplicate_phone_does_not_auto_merge(self):
         value=self.lead();value.mobile_no='0987001234';value.save()
@@ -70,7 +72,7 @@ class WorkflowTests(unittest.TestCase):
     def test_native_convert_reuses_verified_contact_and_history(self):
         contacts=frappe.db.count('Contact');deal=self.deal();lead=frappe.get_doc('CRM Lead',self.doc.lead)
         self.assertEqual(frappe.db.count('Contact'),contacts);self.assertEqual(lead.converted,1)
-        self.assertEqual(lead.status,'Qualified');self.assertEqual(deal.lead,lead.name)
+        self.assertEqual(lead.status,'Converted');self.assertEqual(deal.lead,lead.name)
         self.assertIn(self.doc.customer,[r.contact for r in deal.contacts])
         self.assertTrue(w._convert_lead(self.doc.name,1)['duplicate'])
 
@@ -144,11 +146,12 @@ class WorkflowTests(unittest.TestCase):
         finally:frappe.local.response=old
 
     def test_followup_task_and_dedup(self):
-        self.lead();due=str(add_to_date(now_datetime(),days=1))
-        a=w._schedule_task(self.doc.name,'followup',due,'workflow-task-000001');b=w._schedule_task(self.doc.name,'followup',due,'workflow-task-000001')
-        self.assertEqual(a['task'],b['task']);self.assertTrue(b['duplicate'])
+        self.lead();s.send('Facebook',self.doc.name,'Synthetic actual contact',uuid.uuid4().hex) if self.doc.platform=='Demo' else b.contact_performed(b.case(self.doc.lead),'synthetic-performed-contact',now_datetime())
+        due=str(add_to_date(now_datetime(),days=1))
+        a=w._schedule_task(self.doc.name,'followup',due,'workflow-task-000001');again=w._schedule_task(self.doc.name,'followup',due,'workflow-task-000001')
+        self.assertEqual(a['task'],again['task']);self.assertTrue(again['duplicate'])
         row=frappe.get_doc('CRM Task',a['task']);self.assertEqual(row.reference_docname,self.doc.lead)
-        self.assertEqual(w._complete_task(self.doc.name,a['task'])['status'],'Done')
+        with self.assertRaises(frappe.ValidationError):w._complete_task(self.doc.name,a['task'])
 
     def test_task_rejects_past_date(self):
         self.lead()
@@ -185,15 +188,23 @@ class WorkflowTests(unittest.TestCase):
         preview=c.preview_order(self.doc.name,self.items,1,20000)
         value=c._create_order(self.doc.name,self.items,preview['preview_token'],'workflow-crm02-order-0001',1,20000)
         order=frappe.get_doc('HSK Order',value['order']);self.assertTrue(c.pdf_bytes(order).startswith(b'%PDF-'))
-        for stage in ('Processing','Shipping','Completed'):
+        for stage in ('Processing','Shipping'):
             w._track_order(self.doc.name,order.name,stage,str(order.modified));order.reload()
-        self.assertEqual(order.status,'Completed');self.assertEqual(order.payment_status,'Pending')
-        self.assertEqual([r.status for r in order.status_history],['Pending','Processing','Shipping','Completed'])
-        for stage in ('Cho giao hang','Won'):
-            w._set_stage(self.doc.name,'deal',stage,str(deal.modified));deal.reload()
-        task=w._schedule_task(self.doc.name,'aftercare',str(add_to_date(now_datetime(),days=3)),'workflow-crm02-task-0001')
-        self.assertEqual(w._complete_task(self.doc.name,task['task'])['status'],'Done')
-        self.assertEqual(counts,{dt:frappe.db.count(dt) for dt in counts})
+        with self.assertRaises(frappe.ValidationError):w._track_order(self.doc.name,order.name,'Completed',str(order.modified))
+        deal.reload()
+        with self.assertRaises(frappe.ValidationError):w._set_stage(self.doc.name,'deal','Won',str(deal.modified))
+        payment=c._create_pending_payment(self.doc.name,order.name,1)['payment']
+        from hasaki_social_inbox.payments import confirm_payment
+        with patch.object(s,'inbound_transaction',side_effect=lambda *a,**k:nullcontext()):
+            confirm_payment(self.doc.name,order.name,payment,order.grand_total,'COD','TEST-'+uuid.uuid4().hex,str(now_datetime()),uuid.uuid4().hex,verified=1)
+            b.record_delivery(self.doc.name,order.name,'Delivered',uuid.uuid4().hex,'Synthetic delivery proof',1)
+            order.reload();deal.reload()
+            self.assertEqual(order.status,'Completed');self.assertEqual(order.payment_status,'Paid');self.assertEqual(deal.status,'Won')
+            task=b.case(self.doc.lead)['aftercare_task']
+            self.assertEqual(b.complete_task(self.doc.name,task,'Synthetic aftercare outcome')['status'],'Done')
+        self.assertEqual(counts['Contact'],frappe.db.count('Contact'))
+        self.assertEqual(counts['CRM Product'],frappe.db.count('CRM Product'))
+        self.assertEqual(counts['HSK Payment']+1,frappe.db.count('HSK Payment'))
 
     def test_order_tracking_rejects_skipped_status(self):
         p=c.preview_order(self.doc.name,self.items,1);value=c._create_order(self.doc.name,self.items,p['preview_token'],'workflow-track-order-0001',1)
@@ -218,8 +229,8 @@ class WorkflowTests(unittest.TestCase):
 
     def test_manual_manager_assignment_without_changing_availability(self):
         before=frappe.db.get_value('User','Administrator','crm_availability')
-        value=w._create_lead(self.doc.name,'TEST - DEMO manual assignment',manual_owner='Administrator')
-        self.assertEqual(value['assignment_mode'],'Manual')
+        with self.assertRaises(frappe.ValidationError):
+            w._create_lead(self.doc.name,'TEST - DEMO manual assignment',manual_owner='Administrator')
         self.assertEqual(frappe.db.get_value('User','Administrator','crm_availability'),before)
 
     def test_summary_uses_string_concurrency_token(self):

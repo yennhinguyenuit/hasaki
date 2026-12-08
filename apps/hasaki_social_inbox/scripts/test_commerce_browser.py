@@ -10,13 +10,15 @@ import uuid
 import re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from bench_test_env import BASE_URL, SITE, bench_init, bench_command
+if SITE=='crm.localhost':raise RuntimeError('Legacy fixture UI tests require an independent DEMO site')
 
 p=argparse.ArgumentParser();p.add_argument('--browser',required=True);p.add_argument('--output',type=Path,required=True);args=p.parse_args()
 marker='commerce-ui-'+uuid.uuid4().hex
 
 def docker(code):
-    init="import os,json,frappe\nos.chdir('/home/frappe/frappe-bench/sites');frappe.init(site='crm.localhost');frappe.connect();frappe.set_user('Administrator')\n"
-    r=subprocess.run(['docker','exec','-i','-w','/home/frappe/frappe-bench','crm-frappe-1','env/bin/python','-'],input=init+code+"\nfrappe.db.rollback();frappe.destroy()\n",text=True,encoding='utf-8',capture_output=True)
+    init=bench_init()
+    r=subprocess.run(bench_command(),input=init+code+"\nfrappe.db.rollback();frappe.destroy()\n",text=True,encoding='utf-8',capture_output=True)
     if r.returncode:raise RuntimeError('Fixture operation failed; sensitive output suppressed')
     return json.loads(r.stdout)
 
@@ -39,7 +41,7 @@ frappe.db.commit();print(json.dumps({'sid':session.sid,'conversation':doc.name,'
 '''.replace('MARKER',repr(marker)))
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,executable_path=args.browser)
-        base='http://crm.localhost:8000';context=browser.new_context()
+        base=BASE_URL;context=browser.new_context()
         context.add_cookies([{'name':'sid','value':fixture['sid'],'url':base,'httpOnly':True}])
         page=context.new_page();page.set_default_timeout(20000);errors=[];api_responses=[]
         page.on('pageerror',lambda e:errors.append(type(e).__name__))

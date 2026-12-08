@@ -12,14 +12,16 @@ import uuid
 from datetime import datetime,timedelta
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from bench_test_env import BASE_URL, SITE, bench_init, bench_command
+if SITE=='crm.localhost':raise RuntimeError('Legacy fixture UI tests require an independent DEMO site')
 
 p=argparse.ArgumentParser();p.add_argument('--browser',required=True);p.add_argument('--output',required=True,type=Path);p.add_argument('--channel',choices=['Facebook'],default='Facebook');a=p.parse_args()
 marker='crm02-ui-'+uuid.uuid4().hex
 
 def docker(code):
-    init="import os,json,frappe\nos.chdir('/home/frappe/frappe-bench/sites');frappe.init(site='crm.localhost');frappe.connect();frappe.set_user('Administrator')\n"
+    init=bench_init()
     init+='CHANNEL='+repr(a.channel)+'\n'
-    r=subprocess.run(['docker','exec','-i','-w','/home/frappe/frappe-bench','crm-frappe-1','env/bin/python','-'],input=init+code+'\nfrappe.db.rollback();frappe.destroy()\n',text=True,encoding='utf-8',capture_output=True)
+    r=subprocess.run(bench_command(),input=init+code+'\nfrappe.db.rollback();frappe.destroy()\n',text=True,encoding='utf-8',capture_output=True)
     if r.returncode:raise RuntimeError('Fixture operation failed; details suppressed')
     return json.loads(r.stdout.strip().splitlines()[-1])
 
@@ -41,7 +43,7 @@ with patch.object(Session,'start',start):session=Session(user='Administrator',re
 frappe.db.commit();print(json.dumps({'sid':session.sid,'conversation':doc.name,'lead':lead,'peer':marker}))
 '''.replace('MARKER',repr(marker)))
     with sync_playwright() as p:
-        browser=p.chromium.launch(headless=True,executable_path=a.browser);ctx=browser.new_context(accept_downloads=True);base='http://crm.localhost:8000'
+        browser=p.chromium.launch(headless=True,executable_path=a.browser);ctx=browser.new_context(accept_downloads=True);base=BASE_URL
         ctx.add_cookies([{'name':'sid','value':fixture['sid'],'url':base,'httpOnly':True}]);page=ctx.new_page();page.set_default_timeout(20000);errors=[]
         page.on('pageerror',lambda e:errors.append(type(e).__name__))
         def api_error(res):
@@ -75,7 +77,7 @@ frappe.db.commit();print(json.dumps({'sid':session.sid,'conversation':doc.name,'
         cases.append('consultation note saved to native CRM history')
         step='quote';page.get_by_role('button',name='Tìm sản phẩm',exact=True).click();page.locator('.product-card').first.wait_for();page.locator('.product-card').first.get_by_role('button',name='Thêm vào giỏ',exact=True).click()
         page.locator('.check input').check();panel.get_by_role('button',name='Xem trước báo giá',exact=True).click();panel.locator('.quote-preview').wait_for()
-        panel.get_by_role('button',name='Lưu báo giá vào Deal',exact=True).click();panel.get_by_text(re.compile('Đã lưu báo giá')).wait_for()
+        panel.get_by_role('button',name='Lưu báo giá vào cơ hội',exact=True).click();panel.get_by_text(re.compile('Đã lưu báo giá')).wait_for()
         cases.append('server-priced quotation saved into native Deal products and immutable signed revision')
         with page.expect_download() as download:panel.get_by_role('button',name='Tải báo giá PDF',exact=True).click()
         assert Path(download.value.path()).read_bytes().startswith(b'%PDF-')

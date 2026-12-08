@@ -95,3 +95,31 @@ social-pending:{order.integration_key}; amount bằng tổng đơn, không paid_
 Contact TEST dùng tên giả rõ ràng, source_store/Payment method và PDF đánh dấu TEST.
 Không có giao nhận/thu tiền thật. Sổ bộ TEST ở private/crm02_controlled_test_20261128.json,
 không đưa file private hoặc backup vào Git. Hàm controlled_test.plan chỉ đọc.
+
+## Candidate CRM02 30/11/2026
+
+`HSK Skin Profile` thuộc Custom App này, một hồ sơ duy nhất cho mỗi CRM Lead. Giữ Link tới Contact,
+CRM Deal và HSK Social Conversation; có consent, consent_at, consultant, skin_type, skin_condition,
+needs, budget, notes, allergies và updated_at. Ngân sách phải hữu hạn, không âm. Chỉ consultant có quyền
+hồ sơ hiện hành hoặc manager được đọc/ghi; role Kho, Thu ngân và Marketing không được đọc hồ sơ da.
+API consent=false không lưu các nội dung gửi kèm. Native convert giữ liên kết và không tạo lại Contact.
+
+Case, Task, Delivery, Handoff, Outcome và Reconciliation lưu trong Comment theo parent đã xác minh,
+khóa xác định và chữ ký HMAC site riêng. API Comment native không được sửa/xóa các record này.
+Không có DocType Order/Payment mới. Delivery receipt và đối soát HSK Payment là hai bằng chứng riêng;
+ảnh chuyển khoản, QR TEST hoặc trạng thái Ready to Close không phải bằng chứng đã thu tiền.
+Task aftercare giữ Link qua signed metadata tới Lead/Contact/Deal/Order, due/assignee/outcome;
+bàn giao khiếu nại chỉ ghi metadata cho Nghi khi module đích chưa cài.
+
+Xem [mapping hiện hành](../../../docs/CRM02_BPMN_MAPPING.md) và
+[báo cáo phạm vi kiểm thử](../../../docs/CRM02_ACCEPTANCE_REPORT.md).
+
+## Messenger sales flow opt-in (không thêm schema)
+
+- Profile hội thoại: tên/avatar Facebook; MessengerIdentity gắn Lead: platform, Page, PSID, display name/avatar, auto_name và crm_name_edited. MessengerIdentityIndex tra cứu kênh+Page+PSID; không ghép tên/phone. Các nội dung này chỉ ở database có phân quyền, không là fixtures.
+- CustomerDetails: tên người mua, liên hệ, người nhận/điện thoại nhận, địa chỉ và version; Address native có Dynamic Link đúng Contact. Shipping snapshot giữ recipient riêng với buyer.
+- CheckoutOrder/CheckoutCycle: liên kết bản ghi native, phương thức, cờ TEST và fingerprint idempotency; không thay enum A4.8. WarehouseRelease: native Task/ToDo thuộc Order đủ điều kiện.
+- PaymentEvent/PaymentTransaction: event/transaction/ref/amount/source/digest/trạng thái audit; source do adapter server xác thực, không lấy từ payload HTTP. Simulator không xác nhận đơn thật.
+- FlowNotice: từng event/channel sau commit, attempt/status và reference Message/Email Queue; không lưu token/secret/payload dư thừa.
+
+Các record ứng dụng trên dùng Comment có chữ ký và key xác định, validation bảo vệ sẵn có. Không được sửa JSON hoặc HMAC qua Desk để đổi trạng thái nghiệp vụ. Facebook display name, họ tên Contact/Lead/Deal và tên người nhận không dùng chung một trường.

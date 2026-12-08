@@ -7,7 +7,7 @@ def _guard():
  if frappe.local.site=='crm.localhost' or frappe.conf.get('hasaki_handoff_demo_site') not in (True,1):frappe.throw('Handoff tests require an isolated marked site, never crm.localhost')
 
 def backend():
- _guard();modules=['inbox','messenger_events','messenger_settings','meta_checks','commerce','workflow','zalo_removed','workspace','provider_health','profile_lifecycle','payments','social_commerce','branding','tracking_ingestion','team_theme']
+ _guard();modules=['inbox','messenger_events','messenger_settings','meta_checks','commerce','workflow','zalo_removed','workspace','provider_health','profile_lifecycle','payments','social_commerce','branding','tracking_ingestion','team_theme','offline_demo','crm02']
  _backend_fixtures()
  class SafeResult(unittest.TestResult):
   def __init__(self):super().__init__();self.cases=[]
@@ -62,7 +62,7 @@ def seed_demo():
  with s.inbound_transaction('Facebook'):
   row=s.ingest('Facebook','demo-facebook','demo-customer','demo-customer','demo-welcome','Xin chao, toi can tu van san pham.',demo=True)
   doc=frappe.get_doc(s.CONVERSATION,row['conversation'])
-  if doc.assigned_to!='Administrator':doc.assigned_to='Administrator';s.internal(doc).save(ignore_permissions=True)
+  if not doc.assigned_to:doc.assigned_to='Administrator';s.internal(doc).save(ignore_permissions=True)
  return {'demo_seeded':True,'provider_called':False}
 
 def _write(name,value):

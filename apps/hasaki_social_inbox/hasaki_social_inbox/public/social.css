@@ -75,3 +75,14 @@ body.hasaki-social-route .hsk-native-sidebar{margin-top:56px;height:calc(100dvh 
 body.hasaki-social-route #app-header{height:56px!important;min-height:56px!important;flex-shrink:0!important}.hsk-global-header .hsk-global-search kbd{font-size:10px}.hsk-tracking-bottom .hsk-agents-card .hsk-data-table{min-width:680px}.hsk-tracking-bottom .hsk-agents-card th,.hsk-tracking-bottom .hsk-agents-card td{white-space:nowrap;overflow-wrap:normal;word-break:normal}.hsk-tracking-bottom .hsk-agents-card th:first-child{min-width:145px}.hsk-tracking-bottom .hsk-agents-card th:nth-child(5){min-width:90px}.hsk-tracking-products .hsk-product-cell strong{font-size:12px;line-height:1.5}.hsk-payment-request-card .hsk-payment-card-actions{display:flex;gap:16px;margin-top:10px}.hsk-payment-request-card .hsk-payment-card-actions button{font-size:12px}.hsk-chat-document{background:#f9fbff;border-color:#c7d8f4}.hsk-chat-document strong{font-size:12px;line-height:1.5}.hsk-chat-document small{font-size:10px;color:#64748b}
 @media(min-width:1181px) and (max-width:1550px){.hsk-kpi h3{font-size:12px}.hsk-kpi-copy>strong{font-size:28px}.hsk-kpi-context{font-size:10px}}
 @media(min-width:521px) and (max-width:780px){.hsk-messenger-page,.hsk-messenger-page.customer-collapsed{grid-template-columns:180px minmax(0,1fr)}}
+
+/* Native menus are replaced by the server capability projection. */
+.hsk-native-sidebar .hsk-sidebar-scroll > nav[hidden]{display:none!important}
+.hsk-business-nav{display:flex;flex-direction:column;gap:3px;padding-top:8px}
+
+body.hsk-business-workspace [data-hsk-onboarding=true]{display:none!important}
+
+/* Capability-owned sidebar: native menus are never rendered for business roles. */
+.hsk-owned-sidebar{width:232px;flex:0 0 232px;height:100dvh;display:flex;flex-direction:column;background:#f2f8f4;border-right:1px solid #dce7df;padding:14px 10px;overflow-y:auto;color:#173c2c}.hsk-owned-brand{display:flex;flex-direction:column;gap:12px;padding:10px 8px 18px}.hsk-owned-brand img{width:166px;height:auto;object-fit:contain}.hsk-owned-brand small{font-size:12px;white-space:normal;color:#456453}.hsk-owned-sidebar .hsk-sidebar-link{white-space:normal;height:auto;min-height:40px;font-size:13px}.hsk-owned-sidebar .hsk-sidebar-link.active{background:#dceee3;color:#07552f}.hsk-owned-logout{margin-top:auto;background:none;border:0;text-align:left;cursor:pointer}.hsk-home-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:16px 0}.hsk-home-metrics strong{display:block;font-size:25px;margin-top:12px;color:#08613e}.hsk-home-metrics h2{font-size:13px}@media(max-width:1000px){.hsk-owned-sidebar{width:200px;flex-basis:200px}}
+
+.hsk-owned-brand{background:#326a53;border-radius:9px;padding:14px 8px}.hsk-owned-brand small{color:#fff}

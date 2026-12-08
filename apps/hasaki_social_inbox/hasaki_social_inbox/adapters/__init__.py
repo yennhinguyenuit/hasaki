@@ -19,6 +19,9 @@ def config(channel):
     return {}
 
 def configured(channel, sending=False, account=None):
+    if sending:
+        from hasaki_social_inbox.social_roles import require_chat
+        require_chat()
     cfg = config(channel)
     required = ("account_id", "app_secret")
     if not cint(cfg.get("enabled")) or not all(cfg.get(k) for k in required):

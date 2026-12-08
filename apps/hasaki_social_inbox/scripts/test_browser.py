@@ -1,21 +1,24 @@
 import sys,os,json,subprocess,uuid
 from pathlib import Path
 import argparse,tempfile
+from bench_test_env import BASE_URL,SITE,CONTAINER,bench_init,bench_command
+if SITE=='crm.localhost':raise RuntimeError('Legacy fixture UI tests require an independent DEMO site')
 parser=argparse.ArgumentParser(description="Local Social Inbox UI suite; creates and removes an ephemeral test session")
-parser.add_argument('--base',default='http://crm.localhost:8000')
-parser.add_argument('--site',default='crm.localhost')
-parser.add_argument('--container',default='crm-frappe-1')
+parser.add_argument('--base',default=BASE_URL)
+parser.add_argument('--site',default=SITE)
+parser.add_argument('--container',default=CONTAINER)
 parser.add_argument('--user',default='tuvan@hasaki.example')
 parser.add_argument('--browser',help='Optional Chromium executable; otherwise Playwright default')
 parser.add_argument('--output',default=str(Path(tempfile.gettempdir())/'hasaki-social-ui-tests'))
 args=parser.parse_args()
+if (args.base,args.site,args.container)!=(BASE_URL,SITE,CONTAINER):parser.error('Set consistent HSK_TEST_* instead of overriding one transport field')
 OUTPUT=Path(args.output);OUTPUT.mkdir(parents=True,exist_ok=True)
 from playwright.sync_api import sync_playwright
 
 def docker_python(code):
-    init=f"import os,frappe,json\nos.chdir('/home/frappe/frappe-bench/sites')\nfrappe.init(site={args.site!r});frappe.connect()\n"
+    init=bench_init()
     end="\nfrappe.db.rollback();frappe.destroy()\n"
-    p=subprocess.run(['docker','exec','-i','-w','/home/frappe/frappe-bench',args.container,'env/bin/python','-'],input=init+code+end,text=True,capture_output=True,check=True)
+    p=subprocess.run(bench_command(),input=init+code+end,text=True,capture_output=True,check=True)
     return p.stdout
 
 token=json.loads(docker_python('''

@@ -45,6 +45,8 @@ def save(conversation,value):
         row=frappe.get_doc({'doctype':'Comment','name':name,'comment_type':'Comment','subject':'HSK Messenger Profile',
             'reference_doctype':'HSK Social Conversation','reference_name':conversation,'content':content})
         row.flags.name_set=True;row.insert(ignore_permissions=True)
+    from hasaki_social_inbox.messenger_intake import sync_profile
+    sync_profile(conversation)
 
 
 def status_key(conversation,cfg):return 'hsk-profile-status:'+s.key(conversation,cache_key(cfg))

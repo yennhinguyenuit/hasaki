@@ -55,3 +55,18 @@ Order/Item/Payment/History. Evidence giữ ở site/private. Rerun chọn prefix
 Browser entrypoints thực hiện Skip setup bằng UI native nếu site mới còn màn hình onboarding;
 không chèn flag DB để giả lập UI đã sẵn sàng. Các helper được hỗ trợ bắt buộc đặt đủ 4 biến
 HSK_TEST_*; không mặc định tới crm.localhost/container của máy nguồn.
+
+## Phạm vi kiểm thử sau khi dừng LIVE TEAM
+
+Chỉ bàn giao DEMO và LIVE DIRECT. Kết quả hai CRM với provider giả của nhánh nghiên cứu
+LIVE TEAM không được dùng làm bằng chứng Messenger thật hoặc đưa relay vào bản bàn giao.
+Hai database thử nghiệm riêng giữ nguyên frozen subset1200 Order/3663 Item/1200 Payment.
+DEMO tạo chứng từ TEST riêng, giữ ledger ngoài Git; không sửa dữ liệu để ép Passed.
+Xem báo cáo [DIRECT/DEMO](DIRECT_DEMO_HANDOFF.md) cho kết quả hiện hành và Not Tested.
+
+## Acceptance năm bộ phận mới nhất
+
+Sau khi đặt đủ HSK_TEST_* của site Demo độc lập, chạy các script dưới `apps/hasaki_social_inbox/scripts`: `test_crm02_final_rbac.py` (toàn menu + denial,127 assertions), `test_crm02_business_browser.py` (happy path bằng UI), `test_crm02_business_http.py` (sáu case và scheduler thật), `test_crm02_transactions.py` (DB rollback, hai HTTP session đồng thời, PDF thật và KPI chính xác). Dùng `--output` trỏ thư mục private ngoài repository; browser script hỗ trợ `--browser`.
+Test ORM49 ca: `hasaki_social_inbox.tests.test_business_flow.BusinessFlowTests`, chạy unittest trong Bench đã init/connect trên site Demo; rollback finally. Suite chặn network và dùng fixture tổng hợp. Không dùng helper này lên production hoặc chạy đồng thời browser login với A4.8 snapshot.
+Happy path cần case mới; script có thể xác minh hồ sơ cũ nhưng chỉ report `timer_reused_existing=false` chứng minh timer chạy mới. Seeder không reset terminal case. Chọn site/batch mới theo Demo Guide khi cần fresh proof.
+Xem [audit cuối](CRM02_FINAL_AUDIT.md) cho Passed/Failed/Partial/Not Tested; không cộng lượt mock vào số live-provider tests.
