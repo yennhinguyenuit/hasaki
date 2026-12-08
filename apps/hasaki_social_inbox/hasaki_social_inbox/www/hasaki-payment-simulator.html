@@ -1,0 +1,10 @@
+{% extends "templates/web.html" %}
+{% block title %}Mô phỏng thanh toán TEST — Hasaki{% endblock %}
+{% block page_content %}
+<section style="max-width:800px;margin:30px auto;border:1px solid #c6ddd2;border-radius:16px;padding:28px;color:#244e3e">
+<h1>Mô phỏng thanh toán TEST</h1><p>Chỉ Administrator. Không chuyển tiền thật, không xác nhận giao dịch LIVE. Sự kiện đi qua cùng bộ kiểm tra thanh toán native.</p>
+<label>Đơn Banking TEST<select id="flow-order" class="form-control"></select></label>
+<label>Kịch bản<select id="flow-scenario" class="form-control"><option value="full">Thanh toán đủ số còn thiếu</option><option value="partial">Thanh toán thiếu — một nửa số còn thiếu</option><option value="replay">Gửi lại sự kiện trước</option><option value="wrong_order">Sai mã đơn hàng</option><option value="failed">Giao dịch thất bại</option><option value="wrong_currency">Sai tiền tệ</option></select></label>
+<button id="flow-submit" class="btn btn-primary mt-3">Tạo sự kiện TEST</button><button id="flow-reload" class="btn btn-default mt-3">Làm mới</button><p id="flow-result" role="status" style="white-space:pre-wrap;margin-top:18px"></p><a href="/crm/orders">Quay lại đơn hàng</a></section>
+<script>window.csrf_token={{ csrf_token | tojson }};</script><script src="/assets/hasaki_social_inbox/payment_simulator.js"></script>
+{% endblock %}

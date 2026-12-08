@@ -1,0 +1,60 @@
+{
+  "google": {
+    "A": {
+      "status": 0,
+      "answers": [
+        "104.16.230.132",
+        "104.16.231.132"
+      ]
+    },
+    "AAAA": {
+      "status": 0,
+      "answers": [
+        "2606:4700::6810:e684",
+        "2606:4700::6810:e784"
+      ]
+    }
+  },
+  "cloudflare": {
+    "A": {
+      "status": 0,
+      "answers": [
+        "104.16.231.132",
+        "104.16.230.132"
+      ]
+    },
+    "AAAA": {
+      "status": 0,
+      "answers": [
+        "2606:4700::6810:e784",
+        "2606:4700::6810:e684"
+      ]
+    }
+  },
+  "tls": {
+    "verified": true,
+    "version": "TLSv1.3",
+    "alpn": "h2",
+    "expires": "Jan  3 21:58:20 2027 GMT",
+    "issuer": [
+      [
+        [
+          "countryName",
+          "US"
+        ]
+      ],
+      [
+        [
+          "organizationName",
+          "Google Trust Services"
+        ]
+      ],
+      [
+        [
+          "commonName",
+          "WE1"
+        ]
+      ]
+    ]
+  }
+}

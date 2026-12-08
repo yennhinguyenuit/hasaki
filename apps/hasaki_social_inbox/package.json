@@ -1,0 +1,9 @@
+{
+  "name": "hasaki-social-inbox",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "vue": "3.5.13",
+    "socket.io-client": "4.8.1"
+  }
+}

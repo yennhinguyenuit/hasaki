@@ -1,0 +1,18 @@
+{
+  "passed": 12,
+  "cases": [
+    "Messenger page render and Demo banner",
+    "Messenger receive simulated message",
+    "Messenger send simulated reply",
+    "Messenger update status",
+    "Messenger staff assignment control hidden",
+    "Zalo OA page render and Demo banner",
+    "Zalo OA receive simulated message",
+    "Zalo OA send simulated reply",
+    "Zalo OA update status",
+    "Zalo OA staff assignment control hidden",
+    "UI platform isolation",
+    "CRM launcher has two App links"
+  ],
+  "javascript_errors": []
+}

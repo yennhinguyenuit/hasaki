@@ -1,0 +1,175 @@
+{
+  "doctype": "DocType",
+  "name": "HSK Social Conversation",
+  "module": "Hasaki Social Inbox",
+  "autoname": "field:conversation_key",
+  "engine": "InnoDB",
+  "istable": 0,
+  "allow_rename": 0,
+  "track_changes": 0,
+  "field_order": [
+    "customer",
+    "lead",
+    "deal",
+    "platform",
+    "demo_channel",
+    "provider_account_id",
+    "external_user_id",
+    "external_conversation_id",
+    "conversation_key",
+    "assigned_to",
+    "status",
+    "last_message_at",
+    "delivered_watermark",
+    "read_watermark",
+    "last_referral_json",
+    "referral_at_ms",
+    "last_postback_json",
+    "postback_at_ms"
+  ],
+  "fields": [
+    {
+      "fieldname": "customer",
+      "fieldtype": "Link",
+      "label": "Customer",
+      "options": "Contact"
+    },
+    {
+      "fieldname": "lead",
+      "fieldtype": "Link",
+      "label": "Lead",
+      "options": "CRM Lead"
+    },
+    {
+      "fieldname": "deal",
+      "fieldtype": "Link",
+      "label": "Deal",
+      "options": "CRM Deal"
+    },
+    {
+      "fieldname": "platform",
+      "fieldtype": "Select",
+      "label": "Platform",
+      "options": "Facebook\nZalo\nDemo",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "demo_channel",
+      "fieldtype": "Select",
+      "label": "Demo Channel",
+      "options": "\nFacebook\nZalo"
+    },
+    {
+      "fieldname": "provider_account_id",
+      "fieldtype": "Data",
+      "label": "Provider Account Id",
+      "reqd": 1
+    },
+    {
+      "fieldname": "external_user_id",
+      "fieldtype": "Data",
+      "label": "External User Id",
+      "reqd": 1
+    },
+    {
+      "fieldname": "external_conversation_id",
+      "fieldtype": "Data",
+      "label": "External Conversation Id",
+      "reqd": 1
+    },
+    {
+      "fieldname": "conversation_key",
+      "fieldtype": "Data",
+      "label": "Conversation Key",
+      "unique": 1,
+      "hidden": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "assigned_to",
+      "fieldtype": "Link",
+      "label": "Assigned To",
+      "options": "User",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "status",
+      "fieldtype": "Select",
+      "label": "Status",
+      "options": "New\nOpen\nPending\nResolved\nClosed",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "last_message_at",
+      "fieldtype": "Datetime",
+      "label": "Last Message At",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "delivered_watermark",
+      "fieldtype": "Data",
+      "label": "Delivered Watermark",
+      "read_only": 1
+    },
+    {
+      "fieldname": "read_watermark",
+      "fieldtype": "Data",
+      "label": "Read Watermark",
+      "read_only": 1
+    },
+    {
+      "fieldname": "last_referral_json",
+      "fieldtype": "Long Text",
+      "label": "Last Referral Json",
+      "read_only": 1
+    },
+    {
+      "fieldname": "referral_at_ms",
+      "fieldtype": "Data",
+      "label": "Referral At Ms",
+      "read_only": 1
+    },
+    {
+      "fieldname": "last_postback_json",
+      "fieldtype": "Long Text",
+      "label": "Last Postback Json",
+      "read_only": 1
+    },
+    {
+      "fieldname": "postback_at_ms",
+      "fieldtype": "Data",
+      "label": "Postback At Ms",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "report": 1
+    },
+    {
+      "role": "Sales Manager",
+      "read": 1,
+      "write": 1,
+      "report": 1
+    },
+    {
+      "role": "Sales User",
+      "read": 1,
+      "write": 1,
+      "report": 1
+    },
+    {
+      "role": "CSKH Hasaki",
+      "read": 1,
+      "write": 1,
+      "report": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}

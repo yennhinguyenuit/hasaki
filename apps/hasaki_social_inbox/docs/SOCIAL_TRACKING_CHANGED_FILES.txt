@@ -1,0 +1,16 @@
+README.md
+SOURCE_FILES.txt
+docs/HASAKI_FRONTEND_MESSENGER_ACCEPTANCE_REPORT.md
+docs/SOCIAL_KPI_DEFINITIONS.md
+docs/SOCIAL_TRACKING_CHANGED_FILES.txt
+docs/SOCIAL_TRACKING_DATA_AUDIT.md
+docs/SOCIAL_WORKSPACE_API.md
+docs/test_tracking_data_result.json
+hasaki_social_inbox/data_scope.py
+hasaki_social_inbox/messenger_settings.py
+hasaki_social_inbox/public/messenger_settings.bundle.js
+hasaki_social_inbox/public/social/tracking.js
+hasaki_social_inbox/tests/test_tracking_ingestion.py
+hasaki_social_inbox/tests/test_tracking_signed_http.py
+hasaki_social_inbox/tracking.py
+scripts/test_tracking_scope_browser.py

@@ -1,0 +1,78 @@
+{
+  "passed": true,
+  "user_confirmed_meta_saved": true,
+  "root_cause": "gateway rejected six query fields because max_num_fields was 3",
+  "meta_failed_before_fix": {
+    "at": "2026-11-28T07:55:37.512763+00:00",
+    "trace_id": "ce732acbc4794a89b8b1ebdd2fe6d37a",
+    "protocol": "HTTP/1.1",
+    "elapsed_ms": 0.0,
+    "query_shape_diagnostic": {
+      "query_present": true,
+      "field_count": 6,
+      "expected_counts": {
+        "hub.mode": 1,
+        "hub.verify_token": 1,
+        "hub.challenge": 1
+      },
+      "unknown_key_count": 3,
+      "trailing_ampersand": false,
+      "html_ampersand": false
+    },
+    "method": "GET",
+    "route": "messenger",
+    "status": 400,
+    "stage": "query_shape",
+    "upstream_status": null,
+    "agent_class": "meta"
+  },
+  "meta_passed_after_fix": {
+    "at": "2026-11-28T07:57:39.767310+00:00",
+    "trace_id": "25ccb7a5bc3a48d081be980cab7cb961",
+    "protocol": "HTTP/1.1",
+    "elapsed_ms": 31.0,
+    "query_shape_diagnostic": {
+      "query_present": true,
+      "field_count": 6,
+      "expected_counts": {
+        "hub.mode": 1,
+        "hub.verify_token": 1,
+        "hub.challenge": 1
+      },
+      "unknown_key_count": 3,
+      "trailing_ampersand": false,
+      "html_ampersand": false
+    },
+    "method": "GET",
+    "route": "messenger",
+    "status": 200,
+    "stage": "upstream",
+    "upstream_status": 200,
+    "agent_class": "meta"
+  },
+  "backend": [
+    {
+      "trace_id": "25ccb7a5bc3a48d081be980cab7cb961",
+      "token_match": true,
+      "mode_subscribe": true,
+      "challenge_present": true,
+      "parameter_counts": {
+        "hub.mode": 1,
+        "hub.verify_token": 0,
+        "hub.challenge": 1
+      },
+      "token_header_present": true,
+      "site_matches": true,
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "body_bytes": 10,
+      "challenge_body_exact": true,
+      "body_sha256": "d47e20cf6abb67e8f0e334db6b01a06db5f07b1f30a5fb1a20b56510be077808",
+      "elapsed_ms": 0.89
+    }
+  ],
+  "detailed_backend_diagnostics_enabled": false,
+  "token_rotated_during_root_cause_fix": false,
+  "callback_url": "https://historical-tunnel.invalid/webhooks/messenger",
+  "handoff_redaction": "Historical provider identifiers/callback redacted; test outcomes retained, not a new execution."
+}

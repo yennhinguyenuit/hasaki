@@ -1,0 +1,180 @@
+{
+  "checked_at": "2026-11-28 17:14:21.365726",
+  "regression": {
+    "inbox": {
+      "tests": 32,
+      "passed": 32,
+      "failed": 0,
+      "errors": 0,
+      "counts_preserved": true
+    },
+    "messenger_events": {
+      "run": 44,
+      "passed": 44,
+      "failures": 0,
+      "errors": 0
+    },
+    "messenger_settings": {
+      "tests": 11,
+      "passed": 11,
+      "failed": 0,
+      "errors": 0
+    },
+    "meta_checks": {
+      "tests": 10,
+      "passed": 10,
+      "errors": 0,
+      "failed": 0
+    },
+    "commerce": {
+      "tests": 26,
+      "passed": 26,
+      "errors": 0,
+      "failed": 0
+    },
+    "workflow": {
+      "tests": 41,
+      "passed": 41,
+      "errors": 0,
+      "failed": 0
+    },
+    "zalo_removed": {
+      "tests": 8,
+      "passed": 8,
+      "errors": 0,
+      "failed": 0
+    }
+  },
+  "a48": {
+    "tests": 6,
+    "passed": 6,
+    "errors": 0,
+    "failed": 0
+  },
+  "signed_http": {
+    "passed": 13,
+    "cases": [
+      "signed out-of-order receipt/edit/reaction/feedback accepted",
+      "non-message events do not create conversation/Lead/message",
+      "four concurrent signed replays return HTTP 200 plaintext",
+      "concurrent replay produces one inbound and one outbound",
+      "original preserved and pending edit replayed",
+      "attachment and pending reaction applied",
+      "read watermark and feedback replayed on echo",
+      "delivery/postback/referral/Lead Form/unsupported Page changes acknowledged",
+      "late delivery does not downgrade read",
+      "reaction removal applied",
+      "buttons/referrals/unknown changes do not become extra messages",
+      "invalid POST signature rejected at actual backend",
+      "tampered raw bytes rejected"
+    ],
+    "fixture_cleanup": "finally exact peer and event hashes",
+    "provider_config_changed": false,
+    "graph_send_called": false
+  },
+  "browser": {
+    "passed": 8,
+    "cases": [
+      "CRM launcher contains Messenger only",
+      "embedded Messenger loads without a Zalo switch",
+      "standalone Messenger has no Zalo navigation",
+      "all six retired Zalo APIs return HTTP 403 with a valid session",
+      "old Zalo page returns HTTP 404",
+      "retired Zalo webhook GET returns HTTP 410",
+      "retired Zalo webhook POST returns HTTP 410",
+      "malformed JSON is rejected before storage (HTTP 500)"
+    ],
+    "error": null,
+    "provider_send": false,
+    "created_business_records": false,
+    "ephemeral_session_removed": true
+  },
+  "audit": {
+    "checked_at": "2026-11-28 17:14:21.365726",
+    "baseline_at": "2026-11-28 17:03:11.055636",
+    "tables": 45,
+    "excluded_field": "User.last_active only",
+    "changed": [],
+    "added": {},
+    "removed": {},
+    "counts": {
+      "Address": 100,
+      "Block Module": 0,
+      "CRM Contacts": 1,
+      "CRM Deal": 31,
+      "CRM Lead": 101,
+      "CRM Lead Source": 8,
+      "CRM Product": 200,
+      "CRM Products": 181,
+      "CRM Rolling Response Time": 0,
+      "CRM Status Change Log": 160,
+      "Communication": 152,
+      "Contact": 109,
+      "Contact Email": 9,
+      "Contact Phone": 100,
+      "DefaultValue": 74,
+      "Dynamic Link": 100,
+      "Email Queue": 144,
+      "HSK Integration Event": 258,
+      "HSK Order": 1258,
+      "HSK Order Item": 3721,
+      "HSK Order Status History": 1270,
+      "HSK Payment": 1216,
+      "HSK Product Category": 14,
+      "Has Role": 53,
+      "Notification Log": 140,
+      "Role": 28,
+      "User": 6,
+      "User Email": 0,
+      "User Social Login": 4,
+      "Webhook Request Log": 0,
+      "HSK Social Conversation": 2,
+      "HSK Message Log": 6,
+      "Assignment Rule": 1,
+      "CRM Lead Status": 7,
+      "CRM Deal Status": 8,
+      "Custom Field": 22,
+      "Email Template": 2,
+      "CRM Task": 50,
+      "Comment": 867,
+      "Email Queue Recipient": 144,
+      "ToDo": 182,
+      "DocShare": 94,
+      "Version": 226,
+      "Assignment Rule User": 1,
+      "HSK Messenger Event": 26
+    },
+    "data_unchanged": true,
+    "frozen_dataset": {
+      "enabled": true,
+      "marker": {
+        "version": "1.0",
+        "manifest_sha256": "d8b6ae97fba1f5e6b1a59cd2c88d42ba4e276a88b9d0faaffe2e751cc5bf22a4"
+      },
+      "orders_present": 1200,
+      "payments_present": 1200,
+      "complete": true,
+      "note": "Presence check only; edited transactions are preserved. Use reconcile for drift.",
+      "differences": [],
+      "matches_frozen_dataset": true
+    },
+    "test_records": {
+      "order": "HSK-ORD-2026-02499",
+      "order_status": "Pending",
+      "payment_status": "Pending",
+      "amount": 314000.0,
+      "payment": "HSK-PAY-2026-02500",
+      "payment_pending": true,
+      "paid_at_present": false
+    },
+    "site_config_unchanged": true,
+    "messenger_settings_bytes_unchanged": true
+  },
+  "not_tested": [
+    "Additional live Meta message/PDF send after Zalo removal",
+    "Meta Publish / App Review (intentionally Development)",
+    "Zalo provider end-to-end (integration removed)"
+  ],
+  "git_committed": false,
+  "git_pushed": false
+}

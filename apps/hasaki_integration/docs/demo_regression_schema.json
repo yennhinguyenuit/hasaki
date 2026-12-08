@@ -1,0 +1,40 @@
+{
+  "site": "crm.localhost",
+  "checked_at": "2026-11-27 11:14:41.520356",
+  "transport": "Frappe controllers and live MariaDB metadata",
+  "tests_run": 6,
+  "passed": true,
+  "results": [
+    {
+      "test": "hasaki_integration.tests.test_schema.SchemaTests.test_five_doctypes_match_source",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_schema.SchemaTests.test_guest_permissions_and_event_read_only",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_schema.SchemaTests.test_history_cannot_be_overwritten_from_resource_api_data",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_schema.SchemaTests.test_manual_orders_allow_multiple_empty_integration_keys",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_schema.SchemaTests.test_multiple_payments_aggregate_and_paid_at_required",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_schema.SchemaTests.test_unique_indexes_exist_in_database",
+      "status": "Passed"
+    }
+  ],
+  "master_business_data_unchanged": true,
+  "master_data_exactly_unchanged": true,
+  "allowed_runtime_change": "User.last_active only; automatically updated by the core Frappe HTTP session",
+  "changed_master_fields": {},
+  "credentials": "Reused the existing integration token without rotating it",
+  "transaction_test_records": "Retained with a48-test- external identifiers and A4.8 TEST names",
+  "handoff_audit_redaction": "Detailed master audit hashes removed; original private evidence retained, existing test outcomes unchanged."
+}

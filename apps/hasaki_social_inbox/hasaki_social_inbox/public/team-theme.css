@@ -1,0 +1,432 @@
+/* Derived from origin/main 3f3acd3 branding/hasaki-crm-theme.css; SHA256 d8cd8a0883d338e278f316fce16b504aa7848708185b6641df0d4cd0a895b6e9. Only outer CRM body scope added. */
+/*
+ * Hasaki Brand Theme for Frappe CRM (v1.92.0 / frappe-ui)
+ * - Scoped strictly so semantic status badges, destructive (theme="red") buttons,
+ *   dropdowns/modals (portaled outside #app), inputs, and table cell text keep
+ *   proper light-surface contrast and readability.
+ */
+
+body.hasaki-crm-shell {
+  --hasaki-green: #326a50;
+  --hasaki-green-hover: #28563f;
+  --hasaki-green-active: #1f4533;
+  --hasaki-green-tint: #f2f8f5;
+  --hasaki-green-tint-active: #e3f0ea;
+  --hasaki-green-border: #b6d7c7;
+  --hasaki-divider: #d9e7de;
+  --hasaki-sidebar-bg: #254f3c;
+  --hasaki-sidebar-hover: #306247;
+  --hasaki-sidebar-active: #397358;
+  --hasaki-disabled-bg: #f3f4f6;
+  --hasaki-disabled-border: #e5e7eb;
+  --hasaki-disabled-text: #9ca3af;
+  --hasaki-filter-bg: #eaf3ed;
+  --hasaki-filter-border: #c5dccd;
+  --hasaki-filter-placeholder: #526b5c;
+  --hasaki-filter-hover: #dfede4;
+  --hasaki-header-light: #e2efe7;
+  --hasaki-form-placeholder: #61766a;
+  --hasaki-kanban-column: #f4f8f5;
+}
+
+/* ViewControls quick filters on CRM list pages (desktop and mobile). */
+body.hasaki-crm-shell #app .overflow-x-auto.h-9:has(> .m-1.min-w-36) > .m-1.min-w-36 :is(input[data-slot='control'][type='text'], button[data-slot='trigger'], button.relative.w-full), body.hasaki-crm-shell #app .py-4:has(.overflow-x-auto.h-9 > .m-1.min-w-36) button.inline-flex:has(.lucide-refresh-ccw) {
+  background-color: var(--hasaki-filter-bg);
+  border-color: var(--hasaki-filter-border);
+  color: var(--hasaki-sidebar-bg);
+}
+
+body.hasaki-crm-shell #app .overflow-x-auto.h-9:has(> .m-1.min-w-36) > .m-1.min-w-36 :is(input[data-slot='control'][type='text'], button[data-slot='trigger'], button.relative.w-full):not(:disabled):hover, body.hasaki-crm-shell #app .py-4:has(.overflow-x-auto.h-9 > .m-1.min-w-36) button.inline-flex:has(.lucide-refresh-ccw):not(:disabled):hover {
+  background-color: var(--hasaki-filter-hover);
+  border-color: var(--hasaki-filter-border);
+  color: var(--hasaki-sidebar-bg);
+}
+
+body.hasaki-crm-shell #app .overflow-x-auto.h-9:has(> .m-1.min-w-36) > .m-1.min-w-36 :is(input[data-slot='control'][type='text'], button[data-slot='trigger'], button.relative.w-full):focus, body.hasaki-crm-shell #app .py-4:has(.overflow-x-auto.h-9 > .m-1.min-w-36) button.inline-flex:has(.lucide-refresh-ccw):focus {
+  background-color: var(--hasaki-filter-bg);
+  border-color: var(--hasaki-green);
+}
+
+body.hasaki-crm-shell #app .overflow-x-auto.h-9:has(> .m-1.min-w-36) > .m-1.min-w-36 input[data-slot='control'][type='text']::placeholder {
+  color: var(--hasaki-filter-placeholder);
+  opacity: 1;
+}
+
+body.hasaki-crm-shell #app .overflow-x-auto.h-9:has(> .m-1.min-w-36) > .m-1.min-w-36 :is(button[data-slot='trigger'][data-placeholder], button[data-slot='trigger'][data-placeholder] .text-ink-gray-4, button.relative.w-full .text-ink-gray-4) {
+  color: var(--hasaki-filter-placeholder);
+}
+
+body.hasaki-crm-shell #app .overflow-x-auto.h-9:has(> .m-1.min-w-36) > .m-1.min-w-36 :is(button[data-slot='trigger'] [data-slot='chevron'], button.relative.w-full .lucide-chevron-down), body.hasaki-crm-shell #app .py-4:has(.overflow-x-auto.h-9 > .m-1.min-w-36) button.inline-flex:has(.lucide-refresh-ccw) .lucide-refresh-ccw {
+  color: var(--hasaki-sidebar-bg);
+}
+
+/* --------------------------------------------------------------------------
+ * 1. Buttons across #app and portaled modals/popups (exclude red danger)
+ * -------------------------------------------------------------------------- */
+body.hasaki-crm-shell button.inline-flex.bg-surface-gray-10:not(.bg-surface-red-7),
+body.hasaki-crm-shell a.inline-flex.bg-surface-gray-10:not(.bg-surface-red-7),
+body.hasaki-crm-shell button.inline-flex.bg-surface-blue-6:not(.bg-surface-red-7),
+body.hasaki-crm-shell a.inline-flex.bg-surface-blue-6:not(.bg-surface-red-7) {
+  background-color: var(--hasaki-green);
+  color: #ffffff;
+}
+
+body.hasaki-crm-shell button.inline-flex.bg-surface-gray-10:not(.bg-surface-red-7):not(:disabled):not([aria-busy='true']):hover,
+body.hasaki-crm-shell a.inline-flex.bg-surface-gray-10:not(.bg-surface-red-7):hover,
+body.hasaki-crm-shell button.inline-flex.bg-surface-blue-6:not(.bg-surface-red-7):not(:disabled):not([aria-busy='true']):hover,
+body.hasaki-crm-shell a.inline-flex.bg-surface-blue-6:not(.bg-surface-red-7):hover {
+  background-color: var(--hasaki-green-hover);
+  color: #ffffff;
+}
+
+body.hasaki-crm-shell button.inline-flex.bg-surface-gray-10:not(.bg-surface-red-7):not(:disabled):not([aria-busy='true']):active,
+body.hasaki-crm-shell a.inline-flex.bg-surface-gray-10:not(.bg-surface-red-7):active,
+body.hasaki-crm-shell button.inline-flex.bg-surface-blue-6:not(.bg-surface-red-7):not(:disabled):not([aria-busy='true']):active,
+body.hasaki-crm-shell a.inline-flex.bg-surface-blue-6:not(.bg-surface-red-7):active {
+  background-color: var(--hasaki-green-active);
+  color: #ffffff;
+}
+
+body.hasaki-crm-shell button.inline-flex.bg-surface-base.border-outline-gray-2:not(:disabled):not(.text-ink-red-7),
+body.hasaki-crm-shell a.inline-flex.bg-surface-base.border-outline-gray-2:not(.text-ink-red-7) {
+  background-color: #ffffff;
+  border-color: var(--hasaki-green-border);
+  color: var(--hasaki-green);
+}
+
+body.hasaki-crm-shell button.inline-flex.bg-surface-base.border-outline-gray-2:not(:disabled):not([aria-busy='true']):not(.text-ink-red-7):hover,
+body.hasaki-crm-shell a.inline-flex.bg-surface-base.border-outline-gray-2:not(.text-ink-red-7):hover {
+  background-color: var(--hasaki-green-tint);
+  border-color: var(--hasaki-green);
+  color: var(--hasaki-green-hover);
+}
+
+body.hasaki-crm-shell button.inline-flex.bg-surface-gray-2.text-ink-gray-8:not(:disabled):not(.w-6):not(.w-7):not(.w-8):not(.w-10),
+body.hasaki-crm-shell a.inline-flex.bg-surface-gray-2.text-ink-gray-8:not(.w-6):not(.w-7):not(.w-8):not(.w-10) {
+  background-color: #ffffff;
+  border: 1px solid var(--hasaki-green-border);
+  color: var(--hasaki-green);
+}
+
+body.hasaki-crm-shell button.inline-flex.bg-surface-gray-2.text-ink-gray-8:not(:disabled):not([aria-busy='true']):not(.w-6):not(.w-7):not(.w-8):not(.w-10):hover,
+body.hasaki-crm-shell a.inline-flex.bg-surface-gray-2.text-ink-gray-8:not(.w-6):not(.w-7):not(.w-8):not(.w-10):hover {
+  background-color: var(--hasaki-green-tint);
+  border-color: var(--hasaki-green);
+  color: var(--hasaki-green-hover);
+}
+
+body.hasaki-crm-shell button.inline-flex:not(.text-ink-red-7):not(.bg-surface-red-7):not(.bg-surface-red-2):focus-visible,
+body.hasaki-crm-shell a.inline-flex:not(.text-ink-red-7):not(.bg-surface-red-7):not(.bg-surface-red-2):focus-visible {
+  outline: 2px solid var(--hasaki-green);
+  outline-offset: 2px;
+}
+
+body.hasaki-crm-shell button.inline-flex:disabled:not([aria-busy='true']):not(.bg-surface-red-2):not(.text-ink-red-4) {
+  background-color: var(--hasaki-disabled-bg);
+  border-color: var(--hasaki-disabled-border);
+  color: var(--hasaki-disabled-text);
+  opacity: 0.78;
+  cursor: not-allowed;
+}
+
+body.hasaki-crm-shell button.inline-flex[aria-busy='true'] {
+  cursor: progress;
+}
+
+/* Dropdowns are portaled to body, including the account and view menus. */
+body.hasaki-crm-shell [data-slot='content'].menu-content {
+  background-color: #ffffff;
+  color: #1f2937;
+  --ink-gray-9: #1f2937;
+  --ink-gray-8: #273b31;
+  --ink-gray-7: #374151;
+  --ink-gray-6: #4b5563;
+  --ink-gray-5: #6b7280;
+  --surface-gray-2: #f2f8f5;
+  --surface-gray-3: #e3f0ea;
+}
+
+/* --------------------------------------------------------------------------
+ * 2. Page Header (#326A50 background, white breadcrumbs/title/icons,
+ *    high-contrast Create & view-switcher buttons)
+ * -------------------------------------------------------------------------- */
+body.hasaki-crm-shell #app div.flex.border-b:has(> #app-header) {
+  background-color: var(--hasaki-green);
+  border-bottom-color: var(--hasaki-green-active);
+  color: #ffffff;
+}
+
+/* Breadcrumb and view switcher live in LayoutHeader's left slot. Keep the
+   right slot's white Create button free to inherit its own dark text. */
+body.hasaki-crm-shell #app #app-header > header > div:first-child :is(a, button, span, svg), body.hasaki-crm-shell #app #app-header h1, body.hasaki-crm-shell #app #app-header h2 {
+  color: #ffffff;
+}
+
+body.hasaki-crm-shell #app #app-header button.inline-flex.bg-transparent {
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+body.hasaki-crm-shell #app #app-header button.inline-flex.bg-transparent:hover {
+  background-color: var(--hasaki-green-hover);
+  border-color: rgba(255, 255, 255, 0.5);
+  color: #ffffff;
+}
+
+/* Primary button inside dark #326A50 header: crisp white surface + dark green text */
+body.hasaki-crm-shell #app #app-header button.inline-flex.bg-surface-gray-10:not(.bg-surface-red-7),
+body.hasaki-crm-shell #app #app-header button.inline-flex.bg-surface-blue-6:not(.bg-surface-red-7) {
+  background-color: #ffffff;
+  color: var(--hasaki-sidebar-bg);
+  font-weight: 600;
+}
+
+body.hasaki-crm-shell #app #app-header button.inline-flex.bg-surface-gray-10:not(.bg-surface-red-7) :is(span, svg), body.hasaki-crm-shell #app #app-header button.inline-flex.bg-surface-blue-6:not(.bg-surface-red-7) :is(span, svg) {
+  color: inherit;
+}
+
+body.hasaki-crm-shell #app #app-header button.inline-flex.bg-surface-gray-10:not(.bg-surface-red-7):not(:disabled):hover,
+body.hasaki-crm-shell #app #app-header button.inline-flex.bg-surface-blue-6:not(.bg-surface-red-7):not(:disabled):hover {
+  background-color: var(--hasaki-green-tint);
+  color: var(--hasaki-green-active);
+}
+
+body.hasaki-crm-shell #app #app-header button.inline-flex:focus-visible,
+body.hasaki-crm-shell #app #app-header a:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+ * 3. Sidebar (#254F3C background, white text/icons, active #397358, hover #306247)
+ *    Dropdown menu portals to <body>, so it stays light with dark text.
+ * -------------------------------------------------------------------------- */
+body.hasaki-crm-shell #app div.bg-surface-gray-1:has(> nav[data-slot='sidebar']) {
+  background-color: var(--hasaki-sidebar-bg);
+}
+
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] {
+  --surface-sidebar: var(--hasaki-sidebar-bg);
+  background-color: var(--hasaki-sidebar-bg);
+  border-right-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] img {
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+/* UserDropdown's brand is a div, while the light onboarding card is nested
+   inside the same nav. Scope white text to the trigger and navigation rows. */
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] .text-base-medium.leading-none.text-ink-gray-9 {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] .mt-1.text-sm.leading-none.text-ink-gray-7,
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] [data-slot='sidebar-label'] h3 {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] > div > button,
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] > div > button .lucide-chevron-down,
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] [data-slot='sidebar-item']:not([class*='text-ink-red']),
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] [data-slot='sidebar-item']:not([class*='text-ink-red']) :is(span, svg) {
+  color: #ffffff;
+}
+
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] > div > button:hover,
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] > div > button.bg-surface-elevation-3,
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] [data-slot='sidebar-item'][data-state='inactive']:hover {
+  background-color: var(--hasaki-sidebar-hover);
+  color: #ffffff;
+}
+
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] [data-slot='sidebar-item'][data-state='active'] {
+  background-color: var(--hasaki-sidebar-active);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] kbd,
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] [data-slot='sidebar-item'] .bg-surface-gray-2 {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+/* GettingStartedBanner is a light card inside the dark sidebar. Its original
+   blue subtle button has pale fill; give it a readable green label and icon. */
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] .bg-surface-elevation-2 {
+  background-color: #ffffff;
+  color: #1f2937;
+  --ink-gray-9: #1f2937;
+  --ink-gray-7: #374151;
+}
+
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] .bg-surface-elevation-2 button.bg-surface-blue-2 {
+  background-color: var(--hasaki-green-tint-active);
+  color: var(--hasaki-sidebar-bg);
+}
+
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] .bg-surface-elevation-2 button.bg-surface-blue-2:hover {
+  background-color: var(--hasaki-green-border);
+}
+
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] > div > button:focus-visible,
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] [data-slot='sidebar-item'] :focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -2px;
+}
+
+body.hasaki-crm-shell #app nav[data-slot='sidebar'] .bg-surface-elevation-2 button:focus-visible {
+  outline: 2px solid var(--hasaki-green);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+ * 4. CRM uses frappe-ui/experimental ListView, whose markup has no data-slot.
+ *    The selectors below follow that component's outer scroll wrapper and
+ *    direct grid header, shared by list and group views.
+ * -------------------------------------------------------------------------- */
+body.hasaki-crm-shell #app .overflow-x-auto > .w-max.min-w-full.overflow-y-hidden > .grid.items-center.gap-4.rounded-4.bg-surface-gray-2 {
+  background-color: var(--hasaki-header-light);
+  color: var(--hasaki-sidebar-bg);
+  font-weight: 600;
+  border-bottom: 1px solid var(--hasaki-filter-border);
+  border-radius: 8px 8px 0 0;
+  min-height: 2.5rem;
+}
+
+/* The rows are deliberately light even when the CRM dark preference is on. */
+body.hasaki-crm-shell #app .overflow-x-auto > .w-max.min-w-full.overflow-y-hidden {
+  --ink-gray-9: #1f2937;
+  --ink-gray-8: #273b31;
+  --ink-gray-7: #374151;
+  --ink-gray-6: #4b5563;
+  --surface-base: #ffffff;
+}
+
+body.hasaki-crm-shell #app .overflow-x-auto > .w-max.min-w-full.overflow-y-hidden > .grid.items-center.gap-4.rounded-4.bg-surface-gray-2 :is(.text-ink-gray-5, button, svg):not(.fill-red-500):not(.text-red-500) {
+  color: var(--hasaki-sidebar-bg);
+  font-weight: 600;
+}
+
+body.hasaki-crm-shell #app .overflow-x-auto > .w-max.min-w-full.overflow-y-hidden > .grid.items-center.gap-4.rounded-4.bg-surface-gray-2 button:hover {
+  background-color: var(--hasaki-filter-hover);
+}
+
+body.hasaki-crm-shell #app .overflow-x-auto > .w-max.min-w-full.overflow-y-hidden > .grid.items-center.gap-4.rounded-4.bg-surface-gray-2 input[type='checkbox'] {
+  accent-color: var(--hasaki-green);
+  color: var(--hasaki-green);
+  border-color: var(--hasaki-green);
+}
+
+body.hasaki-crm-shell #app .overflow-x-auto > .w-max.min-w-full.overflow-y-hidden .flex.flex-col.transition-all.duration-300.ease-in-out {
+  background-color: #ffffff;
+}
+
+body.hasaki-crm-shell #app .overflow-x-auto > .w-max.min-w-full.overflow-y-hidden .flex.flex-col.transition-all.duration-300.ease-in-out.bg-surface-gray-2 {
+  background-color: var(--hasaki-green-tint-active);
+}
+
+body.hasaki-crm-shell #app .overflow-x-auto > .w-max.min-w-full.overflow-y-hidden .flex.flex-col.transition-all.duration-300.ease-in-out:not(.bg-surface-gray-2):hover {
+  background-color: var(--hasaki-green-tint);
+}
+
+body.hasaki-crm-shell #app .overflow-x-auto > .w-max.min-w-full.overflow-y-hidden .flex.flex-col.transition-all.duration-300.ease-in-out.bg-surface-gray-2:hover {
+  background-color: var(--hasaki-green-tint-active);
+}
+
+body.hasaki-crm-shell #app .overflow-x-auto > .w-max.min-w-full.overflow-y-hidden .flex.flex-col.transition-all.duration-300.ease-in-out .h-px.border-t,
+body.hasaki-crm-shell #app .overflow-x-auto > .w-max.min-w-full.overflow-y-hidden .mx-2.h-px.border-t {
+  border-color: var(--hasaki-divider);
+}
+
+body.hasaki-crm-shell #app .overflow-x-auto > .w-max.min-w-full.overflow-y-hidden .flex.flex-col.transition-all.duration-300.ease-in-out:focus-visible {
+  outline: 2px solid var(--hasaki-green);
+  outline-offset: -2px;
+}
+
+/* KanbanView: columns and cards only; keep status indicators and card actions. */
+body.hasaki-crm-shell #app .flex.overflow-x-auto.h-full .min-w-72.w-72:has(> .overflow-y-auto [data-column]) {
+  background-color: var(--hasaki-kanban-column);
+}
+
+body.hasaki-crm-shell #app .flex.overflow-x-auto.h-full .min-w-72.w-72:has(> .overflow-y-auto [data-column]) > .group > .flex .text-ink-gray-9 {
+  color: var(--hasaki-sidebar-bg);
+  font-weight: 600;
+}
+
+body.hasaki-crm-shell #app .flex.overflow-x-auto.h-full [data-column] > [data-name] {
+  background-color: #ffffff;
+  border-color: var(--hasaki-divider);
+  --ink-gray-9: #1f2937;
+  --ink-gray-8: #273b31;
+  --ink-gray-7: #374151;
+  --ink-gray-6: #4b5563;
+  --ink-gray-5: #6b7280;
+}
+
+body.hasaki-crm-shell #app .flex.overflow-x-auto.h-full [data-column] > [data-name]:hover,
+body.hasaki-crm-shell #app .flex.overflow-x-auto.h-full [data-column] > [data-name]:focus-within {
+  background-color: var(--hasaki-filter-bg);
+  border-color: var(--hasaki-green-border);
+}
+
+body.hasaki-crm-shell #app .flex.overflow-x-auto.h-full [data-column] > [data-name]:focus-within {
+  box-shadow: 0 0 0 2px rgba(50, 106, 80, 0.18);
+}
+
+/* FieldLayout controls in detail views and portaled create/edit dialogs. */
+body.hasaki-crm-shell .field :is(input[data-slot='control']:not([type='checkbox']):not([type='radio']):not([type='hidden']), textarea[data-slot='control'], button[data-slot='trigger'], button.relative.w-full):not(:disabled):not([readonly]):not([aria-invalid='true']):not([data-invalid='true']) {
+  background-color: var(--hasaki-green-tint);
+  border-color: var(--hasaki-filter-border);
+  color: var(--hasaki-sidebar-bg);
+}
+
+body.hasaki-crm-shell .field :is(input[data-slot='control']:not([type='checkbox']):not([type='radio']):not([type='hidden']), textarea[data-slot='control'], button[data-slot='trigger'], button.relative.w-full):not(:disabled):not([readonly]):not([aria-invalid='true']):not([data-invalid='true']):hover {
+  background-color: var(--hasaki-filter-bg);
+  border-color: var(--hasaki-filter-border);
+}
+
+body.hasaki-crm-shell .field :is(input[data-slot='control']:not([type='checkbox']):not([type='radio']):not([type='hidden']), textarea[data-slot='control'], button[data-slot='trigger'], button.relative.w-full):not(:disabled):not([readonly]):not([aria-invalid='true']):not([data-invalid='true']):focus {
+  background-color: var(--hasaki-green-tint);
+  border-color: var(--hasaki-green);
+  box-shadow: 0 0 0 2px rgba(50, 106, 80, 0.14);
+}
+
+body.hasaki-crm-shell .field :is(input[data-slot='control'], textarea[data-slot='control']):not(:disabled):not([readonly])::placeholder {
+  color: var(--hasaki-form-placeholder);
+  opacity: 1;
+}
+
+body.hasaki-crm-shell .field :is(button[data-slot='trigger'][data-placeholder], button[data-slot='trigger'][data-placeholder] .text-ink-gray-4, button.relative.w-full .text-ink-gray-4) {
+  color: var(--hasaki-form-placeholder);
+}
+
+body.hasaki-crm-shell .field :is(input[data-slot='control'], textarea[data-slot='control'], button[data-slot='trigger'], button.relative.w-full):is(:disabled, [readonly], [data-disabled]) {
+  background-color: var(--hasaki-disabled-bg);
+  border-color: var(--hasaki-disabled-border);
+  color: var(--hasaki-disabled-text);
+}
+
+/* Select and Link results are portaled outside #app. */
+body.hasaki-crm-shell [data-slot='content'][role='listbox'] [data-slot='content-body'],
+body.hasaki-crm-shell [data-slot='content']:has(.form-input) .bg-surface-elevation-2 {
+  background-color: #ffffff;
+  color: #1f2937;
+  --ink-gray-9: #1f2937;
+  --ink-gray-8: #273b31;
+  --ink-gray-7: #374151;
+  --ink-gray-6: #4b5563;
+  --ink-gray-5: #6b7280;
+  --ink-gray-4: #61766a;
+}
+
+body.hasaki-crm-shell [data-slot='content'][role='listbox'] [data-slot='item'][data-highlighted],
+body.hasaki-crm-shell [data-slot='content']:has(.form-input) [role='listbox'] li.bg-surface-gray-3 {
+  background-color: var(--hasaki-header-light);
+}

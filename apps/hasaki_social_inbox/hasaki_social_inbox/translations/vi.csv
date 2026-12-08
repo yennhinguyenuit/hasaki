@@ -1,0 +1,204 @@
+Actions,Thao tác
+Activities,Hoạt động
+Activity,Hoạt động
+Add,Thêm
+Add Lead,Thêm khách hàng tiềm năng
+Add a comment...,Nhập bình luận…
+Add comment,Thêm bình luận
+Address,Địa chỉ
+All,Tất cả
+All Deals,Tất cả cơ hội
+All Leads,Tất cả khách hàng tiềm năng
+Amount,Số tiền
+Assign,Phân công
+Assign to me,Giao cho tôi
+Assigned To,Người thực hiện
+Assigned consultant required,Chỉ nhân viên phụ trách được thực hiện.
+Assigned to,Người thực hiện
+Assignment,Phân công
+Attachments,Tệp đính kèm
+Available,Khả dụng
+CRM Deal,Cơ hội bán hàng
+CRM Lead,Khách hàng tiềm năng
+CRM Product,Sản phẩm
+CRM Task,Công việc
+CRM02 consultation required,Cần hồ sơ tư vấn CRM02 hợp lệ.
+CRM02 order identity cannot be relinked or reclassified,Không được đổi liên kết hoặc phân loại của đơn hàng CRM02.
+Call Log,Lịch sử cuộc gọi
+Call Logs,Lịch sử cuộc gọi
+Cancel,Hủy
+Canceled,Đã hủy
+Cancelled,Đã hủy
+Cashier or manager confirmation required,Chỉ Quản lý được xác nhận đối soát thanh toán.
+Cho giao hang,Chờ giao hàng
+Choose an Available staff member in the receiving department,Chọn nhân viên khả dụng đúng bộ phận nhận.
+Close,Đóng
+Closed,Đã đóng
+Combination,Da hỗn hợp
+Comment,Bình luận
+Comments,Bình luận
+Complete CRM02 only after successful delivery and full payment reconciliation,Chỉ hoàn tất sau khi giao thành công và đối soát đủ tiền.
+Completed,Hoàn tất
+Confirm,Xác nhận
+Confirm customer identity before saving,Xác nhận thông tin khách hàng trước khi lưu.
+Contact,Liên hệ
+Contact Details,Thông tin liên hệ
+Contacted,Đã liên hệ
+Contacts,Liên hệ
+Continue,Tiếp tục
+Convert to Deal,Chuyển thành cơ hội bán hàng
+Converted,Đã chuyển đổi
+Create,Tạo
+Create Contact,Tạo liên hệ
+Create Deal,Tạo cơ hội bán hàng
+Create Lead,Tạo khách hàng tiềm năng
+Create Note,Thêm ghi chú
+Create Task,Tạo công việc
+Currency,Tiền tệ
+Customer described,Khách mô tả
+Customer did not consent; consultation may continue,Khách chưa đồng ý lưu hồ sơ da; vẫn có thể tiếp tục tư vấn.
+Customer identity must be confirmed,Cần xác nhận thông tin khách hàng.
+Dashboard,Bảng tổng quan
+Deal,Cơ hội bán hàng
+Deal Owner,Người phụ trách
+"Deal Won requires completed, delivered and fully reconciled CRM02 orders","Chỉ ghi nhận thành công khi đơn đã hoàn tất, giao thành công và đối soát đủ tiền."
+Deals,Cơ hội bán hàng
+Delete,Xóa
+Delivered,Đã giao hàng
+Description,Mô tả
+Details,Chi tiết
+Done,Hoàn tất
+Download,Tải xuống
+Dry,Da khô
+Due Date,Hạn hoàn thành
+Edit,Chỉnh sửa
+Email,Email
+Email or Username,Email hoặc tên đăng nhập
+Files,Tệp đính kèm
+Filter,Bộ lọc
+Filters,Bộ lọc
+First Name,Tên
+Follow-up,Theo dõi khách hàng
+Full Name,Họ và tên
+HSK Message Log,Lịch sử tin nhắn
+HSK Order,Đơn hàng
+HSK Payment,Thanh toán
+HSK Skin Profile,Hồ sơ da
+HSK Social Conversation,Hội thoại
+High,Cao
+Home,Trang chủ
+In Progress,Đang thực hiện
+Inbox,Hộp thư
+Industry,Ngành nghề
+Invalid CRM02 order status transition,Chuyển trạng thái đơn hàng không hợp lệ.
+Invalid payment confirmation time,Thời điểm xác nhận thanh toán không hợp lệ.
+Junk,Không hợp lệ
+Kanban,Bảng trạng thái
+Last Name,Họ
+Lead,Khách hàng tiềm năng
+Lead Owner,Người phụ trách
+Leads,Khách hàng tiềm năng
+List,Danh sách
+Loading...,Đang tải…
+Log out,Đăng xuất
+Logout,Đăng xuất
+Lost,Thất bại
+Lost Notes,Chi tiết thất bại
+Lost Reason,Lý do thất bại
+Low,Thấp
+Mark as read,Đánh dấu đã đọc
+Medium,Trung bình
+Mobile,Điện thoại
+Mobile No,Số điện thoại
+More,Thêm
+My Deals,Cơ hội tôi phụ trách
+My Leads,Khách hàng tôi phụ trách
+My Tasks,Công việc của tôi
+Negotiation,Thương lượng
+New,Mới
+New Contact,Liên hệ mới
+New Deal,Cơ hội bán hàng mới
+New Lead,Khách hàng tiềm năng mới
+New Task,Công việc mới
+Next,Tiếp theo
+No data,Chưa có dữ liệu
+No notifications,Chưa có thông báo
+No results found,Không tìm thấy kết quả
+Normal,Da thường
+Note,Ghi chú
+Notes,Ghi chú
+Notifications,Thông báo
+Nurture,Nuôi dưỡng
+Oily,Da dầu
+Only open orders can be handed over,Chỉ bàn giao đơn hàng đang mở.
+Open,Đang mở
+Order,Đơn hàng
+Order creation is not permitted,Bạn không có quyền tạo đơn hàng.
+Order is not linked to this conversation and verified Contact,Đơn hàng không thuộc hội thoại và liên hệ đã xác nhận.
+Orders,Đơn hàng
+Organization,Tổ chức
+Organizations,Tổ chức
+Owner,Người tạo
+Paid,Đã thanh toán
+Payment,Thanh toán
+Payment exceeds the remaining CRM02 balance,Số tiền vượt quá khoản còn phải thu.
+Payments,Thanh toán
+Pending,Chờ xử lý
+Phone,Điện thoại
+Previous,Trước
+Primary Contact,Liên hệ chính
+Print,In
+Print permission required,Bạn không có quyền in chứng từ.
+Priority,Độ ưu tiên
+Processing,Đang xử lý
+Product,Sản phẩm
+Products,Sản phẩm
+Profile,Hồ sơ
+Proposal/Quotation,Đề xuất báo giá
+Prospect,Tiềm năng
+Qualification,Đánh giá nhu cầu
+Qualified,Đủ điều kiện
+Quantity,Số lượng
+Quotation,Báo giá
+Rate,Đơn giá
+Ready to Close,Đã thống nhất mua hàng
+Reconciliation reference already used,Mã đối soát đã được sử dụng.
+Refresh,Làm mới
+Reload,Tải lại
+Reply,Trả lời
+Save,Lưu
+Search,Tìm kiếm
+Search or type a command,Tìm kiếm hoặc nhập lệnh
+Search or type a command (Ctrl + K),Tìm kiếm hoặc nhập lệnh (Ctrl + K)
+Select the Order to hand over,Chọn đơn hàng để bàn giao.
+Send,Gửi
+Sensitive,Da nhạy cảm
+Settings,Cài đặt
+Shipping,Đang giao hàng
+Skin Profile,Hồ sơ da
+Sort,Sắp xếp
+Source,Nguồn
+Status,Trạng thái
+Task,Công việc
+Tasks,Công việc
+Territory,Khu vực
+Title,Tiêu đề
+Today,Hôm nay
+Todo,Cần làm
+Tomorrow,Ngày mai
+Total,Tổng cộng
+Total Leads,Tổng khách hàng tiềm năng
+Tracking,Theo dõi hiệu quả
+Unassign,Bỏ phân công
+Unavailable,Không khả dụng
+Unqualified,Không đủ điều kiện
+View,Chế độ xem
+Views,Chế độ xem
+"Warehouse may update fulfillment, not prices or item quantities","Kho chỉ cập nhật giao nhận, không được thay đổi giá hoặc số lượng."
+Website,Trang web
+Won,Thành công
+Yesterday,Hôm qua
+No leads yet,Chưa có khách hàng tiềm năng
+"A lead is someone who might buy from you. Add one yourself, import a list, or capture them from a web form.","Ghi nhận khách hàng tiềm năng từ tư vấn, danh sách nhập hoặc biểu mẫu liên hệ."
+No deals yet,Chưa có cơ hội bán hàng
+Getting started,Bắt đầu sử dụng

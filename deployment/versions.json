@@ -1,0 +1,11 @@
+{
+  "frappe": {"version": "15.127.1", "tag": "v15.127.1", "commit": "0f31ab048faa89330ab4f30c1a113c7606ca4dec", "repository": "https://github.com/frappe/frappe.git"},
+  "crm": {"version": "1.92.0", "tag": "v1.92.0", "commit": "638bf3db23e7142870819a213368e028866b79b1", "repository": "https://github.com/frappe/crm.git"},
+  "python": "3.12.15",
+  "bench": "5.31.0",
+  "node": "24.21.0",
+  "yarn": "1.22.22",
+  "wkhtmltopdf": "0.12.6.1 (with patched qt)",
+  "supported_platform": "Docker Linux amd64; Windows Docker Desktop/WSL2, Linux Docker Compose v2",
+  "not_validated": ["ARM64", "native Windows Bench", "macOS native Bench", "Frappe 16", "other CRM versions"]
+}

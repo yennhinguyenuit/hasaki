@@ -1,0 +1,88 @@
+{
+  "site": "crm.localhost",
+  "checked_at": "2026-11-27 11:14:37.612399",
+  "transport": "real HTTP on port 8000",
+  "tests_run": 18,
+  "passed": true,
+  "results": [
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_activation_probe_writes_no_business_data",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_bad_signature_has_no_event_or_order",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_concurrent_duplicate_delivery",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_confirmed_payment_created_once",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_create_order_items_cost_snapshot_and_guest",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_duplicate_delivery_returns_same_order",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_duplicate_line_ids_rejected",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_equal_timestamp_different_payload_conflicts",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_invalid_money_and_currency_rejected",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_invalid_second_line_rolls_back_entire_order",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_missing_order_update_does_not_create_order",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_payment_conflict_rolls_back_order_and_history",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_same_native_delivery_id_can_deliver_different_orders",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_same_native_delivery_id_can_deliver_newer_order_version",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_stale_event_cannot_overwrite_order",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_unknown_sku_fails_without_product_creation",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_unknown_source_rejected",
+      "status": "Passed"
+    },
+    {
+      "test": "hasaki_integration.tests.test_integration_http.WooHTTPTests.test_update_existing_order_and_history_without_automatic_payment",
+      "status": "Passed"
+    }
+  ],
+  "master_business_data_unchanged": true,
+  "master_data_exactly_unchanged": true,
+  "allowed_runtime_change": "User.last_active only; automatically updated by the core Frappe HTTP session",
+  "changed_master_fields": {},
+  "credentials": "Reused the existing integration token without rotating it",
+  "transaction_test_records": "Retained with a48-test- external identifiers and A4.8 TEST names",
+  "handoff_audit_redaction": "Detailed master audit hashes removed; original private evidence retained, existing test outcomes unchanged."
+}

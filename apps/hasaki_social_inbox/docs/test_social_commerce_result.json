@@ -1,0 +1,117 @@
+{
+  "date": "2026-11-29",
+  "report": "docs/HASAKI_FRONTEND_MESSENGER_ACCEPTANCE_REPORT.md",
+  "app": "hasaki_social_inbox",
+  "branch": "nhi",
+  "backend": {
+    "passed": 319,
+    "failed": 0
+  },
+  "browser_shell": {
+    "passed": 90,
+    "failed": 0,
+    "owned_conversations_remaining": 0
+  },
+  "browser_crm02": {
+    "passed": 40,
+    "failed": 0,
+    "provider_sends": 0,
+    "fixture_cleanup_remaining": 0,
+    "checkpoint": "Before final shell/title/CSS changes; shell90 and mobile8 cover subsequent changes"
+  },
+  "cold_mobile_final_css": {
+    "passed": 8,
+    "failed": 0
+  },
+  "a48_http": {
+    "passed": 37,
+    "failed": 0,
+    "lead": 13,
+    "woocommerce": 18,
+    "schema": 6,
+    "test_records_remaining": 0,
+    "config_restored_exact_bytes": true,
+    "audit_scope": "Cases plus original snapshot; full site audit below records Assignment Rule.modified delta"
+  },
+  "signed_webhook_http": {
+    "passed": 13,
+    "failed": 0
+  },
+  "guest_http": {
+    "passed": 14,
+    "failed": 0
+  },
+  "gateway": {
+    "passed": 9,
+    "failed": 0
+  },
+  "public_https": {
+    "passed_groups": 6,
+    "failed": 0,
+    "raw_challenge_exact": true
+  },
+  "live_messenger": {
+    "inbound_text": "Passed",
+    "inbound_image": "Passed",
+    "reaction": "Passed",
+    "outbound_types_read": 6,
+    "inbound_emoji": "Not Tested",
+    "proof_link_idempotent": "Passed",
+    "proof_payment_remains_pending": true
+  },
+  "audit": {
+    "strict_snapshot_identical": false,
+    "preexisting_business_rows_unchanged": false,
+    "only_excluded_field": "User.last_active",
+    "changed_preexisting_fields": {
+      "HSK Order TEST 02499": [
+        "_comments"
+      ],
+      "Assignment Rule": [
+        "modified"
+      ]
+    },
+    "dataset": {
+      "orders": 1200,
+      "items": 3663,
+      "payments": 1200,
+      "frozen_reconcile_differences": 0
+    },
+    "last_login_changed": false,
+    "config_exact_bytes_unchanged": true,
+    "credentials_unchanged": true,
+    "orphan_message_files": 0,
+    "retained_test_order": "HSK-ORD-2026-02542",
+    "retained_test_payment": "HSK-PAY-2026-02543",
+    "order_status_at_checkpoint": "Shipping",
+    "payment_status": "Paid TEST"
+  },
+  "source": {
+    "manifest_files": 168,
+    "changed_files": 27,
+    "doctype_schema_changes": 0,
+    "secret_scan_hits": 0,
+    "forbidden_artifacts": 0,
+    "staged": false,
+    "committed": false,
+    "pushed": false
+  },
+  "failed": [
+    "Absolute preexisting field preservation: Assignment Rule.modified and authorized TEST Order._comments differ"
+  ],
+  "blocked": [
+    "Page posts engagement permission error10 at previous checkpoint; no repeated retry",
+    "read_insights not verified",
+    "Live bank QR/transfer awaiting separate permission/config"
+  ],
+  "not_tested": [
+    "Real Meta inbound emoji; new live edit/Lead Form/Feedback/postback/referral",
+    "WordPress browser form and real Woo checkout roundtrip (HTTP receiver suites passed)",
+    "Stable WebSocket E2E",
+    "Fresh teammate install/upgrade; branding hooks unit coverage only",
+    "Actual COD/bank collection and shipping",
+    "Meta Publish/App Review/non-role users",
+    "Long stress, Firefox/Safari, full accessibility, separate public HTTP/2"
+  ],
+  "ui_owner_review": "Pending screenshots review"
+}

@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "http_status": 200,
+  "body_exact": true,
+  "content_type": "text/plain; charset=utf-8",
+  "redirected": false,
+  "responses": [
+    {
+      "status": 200,
+      "protocol": "h2",
+      "mime": "text/plain"
+    }
+  ],
+  "tls_verification_disabled": false
+}

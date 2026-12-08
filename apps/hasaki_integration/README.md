@@ -1,3 +1,5 @@
+> **Bàn giao portable 2026-11-29:** dùng [README repository](../../README.md) và `docs/SETUP.md` ở root để cài mới/cập nhật. Các mốc kiểm thử và đường dẫn máy nguồn bên dưới là lịch sử; không cần snapshot, không dùng lệnh copy để ghi đè App có chỉnh sửa local.
+
 ### Hasaki Integration — A4.8, Technical Contract v1.1
 
 App hiện có trên `crm.localhost`, Frappe 15.127.1 và CRM 1.92.0. Source Windows được mount tại `/workspace/hasaki_integration`, liên kết vào Bench `/home/frappe/frappe-bench`. Không cần tạo lại App/site/container.

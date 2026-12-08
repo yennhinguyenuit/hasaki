@@ -1,0 +1,80 @@
+{
+  "doctype": "DocType",
+  "name": "HSK Messenger Event",
+  "module": "Hasaki Social Inbox",
+  "autoname": "field:event_key",
+  "engine": "InnoDB",
+  "istable": 0,
+  "allow_rename": 0,
+  "track_changes": 0,
+  "fields": [
+    {
+      "fieldname": "event_key",
+      "fieldtype": "Data",
+      "label": "Event Key",
+      "read_only": 1,
+      "unique": 1,
+      "reqd": 1
+    },
+    {
+      "fieldname": "event_type",
+      "fieldtype": "Data",
+      "label": "Event Type",
+      "read_only": 1,
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "provider_account_id",
+      "fieldtype": "Data",
+      "label": "Provider Account Id",
+      "read_only": 1,
+      "reqd": 1
+    },
+    {
+      "fieldname": "external_user_id",
+      "fieldtype": "Data",
+      "label": "External User Id",
+      "read_only": 1
+    },
+    {
+      "fieldname": "occurred_ms",
+      "fieldtype": "Data",
+      "label": "Occurred Ms",
+      "read_only": 1
+    },
+    {
+      "fieldname": "processing_status",
+      "fieldtype": "Select",
+      "label": "Processing Status",
+      "read_only": 1,
+      "options": "Pending\nApplied\nIgnored\nDeferred\nExpired",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "event_data",
+      "fieldtype": "Long Text",
+      "label": "Event Data",
+      "read_only": 1
+    }
+  ],
+  "field_order": [
+    "event_key",
+    "event_type",
+    "provider_account_id",
+    "external_user_id",
+    "occurred_ms",
+    "processing_status",
+    "event_data"
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "report": 1
+    }
+  ],
+  "sort_field": "creation",
+  "sort_order": "DESC"
+}

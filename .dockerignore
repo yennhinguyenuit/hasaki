@@ -1,0 +1,13 @@
+.git
+.env*
+backups
+**/node_modules
+**/__pycache__
+**/dist
+**/*.log
+**/*.sql*
+**/*.hskenc
+test-results
+private-evidence
+
+**/hasaki_demo_login.json

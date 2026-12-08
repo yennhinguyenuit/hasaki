@@ -47,7 +47,7 @@ def snapshot():
 
 
 class LeadHTTPTests(unittest.TestCase):
-	base = "http://127.0.0.1:8000"
+	base = "http://127.0.0.1:" + str(frappe.conf.get("webserver_port") or 8000)
 	user = "tuvan@hasaki.example"
 	headers = {}
 
@@ -116,13 +116,13 @@ class LeadHTTPTests(unittest.TestCase):
 		self.assertEqual(result["code"], "CONFLICT")
 
 	def test_no_token_rejected_without_event(self):
-		response, result = self.post(headers={"Host": "crm.localhost"})
+		response, result = self.post(headers={"Host": frappe.local.site})
 		self.assertEqual(response.status_code, 401)
 		self.assertEqual(result["code"], "UNAUTHORIZED")
 		self.assertIsNone(self.event())
 
 	def test_invalid_token_rejected_without_event(self):
-		response, result = self.post(headers={"Host": "crm.localhost", "Authorization": "token invalid:invalid"})
+		response, result = self.post(headers={"Host": frappe.local.site, "Authorization": "token invalid:invalid"})
 		self.assertEqual(response.status_code, 401, response.text)
 		self.assertEqual(result["code"], "UNAUTHORIZED")
 		self.assertIsNone(self.event())
@@ -206,7 +206,8 @@ def run_lead():
 
 
 class WooHTTPTests(unittest.TestCase):
-	base = "http://127.0.0.1:8000"
+	base = "http://127.0.0.1:" + str(frappe.conf.get("webserver_port") or 8000)
+	site = frappe.local.site  # Capture before requests run in worker threads.
 	user = "tuvan@hasaki.example"
 	headers = {}
 	source_url = "http://a48-test.invalid"
@@ -234,7 +235,7 @@ class WooHTTPTests(unittest.TestCase):
 		raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
 		signature = base64.b64encode(hmac.new(self.secret.encode(), raw, hashlib.sha256).digest()).decode()
 		headers = {
-			"Host": "crm.localhost", "Content-Type": "application/json",
+			"Host": self.site, "Content-Type": "application/json",
 			"X-WC-Webhook-Source": source or self.source_url,
 			"X-WC-Webhook-Topic": topic,
 			"X-WC-Webhook-Delivery-ID": delivery or self.delivery,
@@ -411,7 +412,7 @@ class WooHTTPTests(unittest.TestCase):
 
 	def test_activation_probe_writes_no_business_data(self):
 		response = requests.post(self.base + ORDER_PATH, data={"webhook_id": "123"},
-			headers={"Host": "crm.localhost"}, timeout=30)
+			headers={"Host": frappe.local.site}, timeout=30)
 		self.assertEqual(response.status_code, 200, response.text)
 		self.assertEqual(response.json()["message"]["code"], "WEBHOOK_PROBE")
 		self.assertIsNone(self.order())
@@ -450,7 +451,7 @@ def _run(test_class, report_name):
 	reuse_existing = bool(old_key and current_secret)
 	key = old_key if reuse_existing else secrets.token_hex(16)
 	secret = current_secret if reuse_existing else secrets.token_hex(24)
-	test_class.headers = {"Host": "crm.localhost", "Authorization": f"token {key}:{secret}"}
+	test_class.headers = {"Host": frappe.local.site, "Authorization": f"token {key}:{secret}"}
 	try:
 		if not reuse_existing:
 			frappe.db.set_value("User", user, "api_key", key, update_modified=False)

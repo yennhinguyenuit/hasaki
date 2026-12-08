@@ -731,3 +731,78 @@ Nhóm thống nhất:
 **Technical Contract v1.0 là căn cứ cho các thành viên triển khai TASK 2 và kiểm tra Pull Request trước khi tích hợp.**
 
 
+
+
+## Social Inbox implementation amendment — 2026-11-27
+
+Theo yêu cầu triển khai của Nhi, `hasaki_social_inbox` là App duy nhất sở hữu
+HSK Social Conversation và HSK Message Log. Không thay đổi schema/controller A4.8,
+Lead/Deal pipeline hoặc tạo Social Channel master.
+
+Hai DocType là document độc lập. Bổ sung các trường kỹ thuật:
+
+| DocType | Trường | Mục đích |
+|---|---|---|
+| HSK Social Conversation | demo_channel (Select Facebook/Zalo) | Tách hai kênh khi platform=Demo; rỗng khi live |
+| HSK Social Conversation | conversation_key (Data, unique) | SHA-256 của platform/account/external conversation ID; đồng thời là primary key |
+| HSK Message Log | message_key (Data, unique) | Khóa SHA-256 chống replay; đồng thời là primary key |
+| HSK Message Log | provider_message_id (Data) | ID trả về từ API gửi; external_message_id của outbound là request ID nội bộ |
+| HSK Message Log | error_code (Data) | Mã lỗi tổng quát, không chứa payload/token |
+
+Demo dùng provider_account_id `demo-facebook` hoặc `demo-zalo`, platform luôn là
+`Demo`; không gọi API thật. Khóa inbound gồm platform/account/direction/external
+message ID. Khóa outbound gồm platform/account/direction/conversation/request ID.
+Unique index của database là lớp chống trùng cuối cùng khi callback đồng thời.
+
+`consultation_request` chỉ được bổ sung bằng Custom Field sau install/migrate
+khi HSK Consultation Request đã tồn tại. Không tự tạo DocType đích. Trên site
+hiện tại DocType đích chưa tồn tại nên không có field này.
+
+Nhân viên chỉ truy cập hội thoại được phân công; Sales Manager/System Manager
+quản lý toàn bộ. Lịch sử tin không sửa/xóa qua REST hoặc Desk; ghi qua service
+của từng kênh. Không tự tạo Contact; chỉ liên kết document đã xác minh và có
+quyền đọc. Status của Social Inbox độc lập với status Lead/Deal của nhóm.
+
+CRM 1.92.0 không có hook sidebar ngoài. App sử dụng hook Frappe `page_renderer`
+để thêm launcher Messenger/Zalo OA trên trang CRM, không sửa router/sidebar/core.
+Màn hình riêng dùng Vue, URL `/hasaki-messenger` và `/hasaki-zalo`.
+
+
+## Messenger event amendment — 2026-11-28
+
+Theo yêu cầu của Nhi, chỉ mở rộng schema thuộc hasaki_social_inbox. Không thay đổi
+DocType/controller A4.8, Zalo, Contact, Lead, Deal hoặc pipeline chung.
+
+- HSK Message Log: bổ sung attachments_json, edited_content, edit_version,
+  edited_at_ms, reactions_json, provider_sent_ms, delivered_at_ms, read_at_ms,
+  message_origin, feedback_json; delivery_status thêm Delivered/Read; provider/external message ID
+  dài tối đa 255 ký tự. message_content gốc vẫn bất biến.
+- HSK Social Conversation: thêm delivered_watermark, read_watermark,
+  last_referral_json/referral_at_ms, last_postback_json/postback_at_ms.
+- HSK Messenger Event: technical ledger riêng của App, khóa event_key SHA-256 unique
+  làm primary key; chỉ Administrator/System Manager được đọc. Lưu loại, Page/peer
+  cần đối soát, timestamp và trạng thái; không lưu raw webhook. Nội dung đã áp dụng
+  bị xóa khỏi ledger, chỉ giữ trong message. Sự kiện đến trước message giữ dữ liệu
+  đã lọc để replay; có lệnh expire_pending để bỏ nội dung sau thời gian lưu.
+- Chỉ message/echo được tạo message và conversation. Receipt/edit/reaction cập nhật
+  đúng message, chỉ tăng tiến trạng thái; metadata ký HMAC liên kết echo với API send.
+- Postback chỉ ghi nhận intent, không thay đổi Order/Payment. Payload xác nhận đơn
+  phải có chữ ký, thời hạn, Page/PSID và Contact khớp đơn hàng. Không tự tạo Lead.
+
+Schema được đồng bộ bằng bench migrate từ JSON DocType thuộc App; không sửa core.
+
+
+## Current handoff amendment — 2026-11-29
+
+Các amendment trước là lịch sử thiết kế. Source hiện tại chỉ hỗ trợ Messenger;
+Zalo đã được gỡ khỏi UI và gửi/nhận, không cần OA config. Social dùng page_renderer
+CRMInboxRenderer để tích hợp Messenger/Tracking/Order/Payment vào shell CRM 1.92.0
+và hook branding.apply_all sau install/migrate; không sửa core router/source.
+HSK Order/Item/Payment/Status History/Integration Event vẫn thuộc hasaki_integration,
+không thay schema/controller A4.8. hasaki_social_inbox phụ thuộc crm + hasaki_integration.
+Inbound hợp lệ tạo conversation theo Page+PSID và Message Log độc lập với Contact/Lead/Deal.
+Link CRM chỉ qua thao tác được phân quyền; Tracking bao gồm hội thoại chưa liên kết,
+phân biệt Live/Demo/TEST và chỉ phản ánh dữ liệu Meta cấp qua webhook.
+Synthetic master bootstrap chỉ chạy trên isolated site mới được đánh dấu, không là hook
+production và không thay master/Role/pipeline hiện có của Trâm. Không tự triển khai API
+DocType của thành viên khác chưa tồn tại. Phiên bản/setup/giới hạn tại root README.

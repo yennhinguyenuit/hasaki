@@ -1,0 +1,64 @@
+{
+  "passed": false,
+  "tables": 37,
+  "changes": {
+    "User": [
+      {
+        "row_hash": "cbc554f70533b2817c57562d8157472a794c91ce707833f99b00ccb8f5bde13f",
+        "fields": [
+          "last_login"
+        ]
+      }
+    ]
+  },
+  "added": {},
+  "removed": {},
+  "new_social_columns_initialized_empty": {
+    "HSK Social Conversation": [
+      "delivered_watermark",
+      "last_postback_json",
+      "last_referral_json",
+      "postback_at_ms",
+      "read_watermark",
+      "referral_at_ms"
+    ],
+    "HSK Message Log": [
+      "attachments_json",
+      "delivered_at_ms",
+      "edit_version",
+      "edited_at_ms",
+      "edited_content",
+      "feedback_json",
+      "message_origin",
+      "provider_sent_ms",
+      "reactions_json",
+      "read_at_ms"
+    ]
+  },
+  "excluded_user_last_active": 2,
+  "dataset": {
+    "enabled": true,
+    "marker": {
+      "version": "1.0",
+      "manifest_sha256": "d8b6ae97fba1f5e6b1a59cd2c88d42ba4e276a88b9d0faaffe2e751cc5bf22a4"
+    },
+    "orders_present": 1200,
+    "payments_present": 1200,
+    "complete": true,
+    "note": "Presence check only; edited transactions are preserved. Use reconcile for drift.",
+    "differences": [],
+    "matches_frozen_dataset": true
+  },
+  "dataset_metrics": {
+    "orders": 1200,
+    "grand_total": 1691883950.0,
+    "items": 3663,
+    "payments": 1200
+  },
+  "social_counts": {
+    "HSK Social Conversation": 1,
+    "HSK Message Log": 1,
+    "HSK Messenger Event": 0
+  },
+  "site_config_unchanged": true
+}

@@ -1,0 +1,193 @@
+{
+  "doctype": "DocType",
+  "name": "HSK Message Log",
+  "module": "Hasaki Social Inbox",
+  "autoname": "field:message_key",
+  "engine": "InnoDB",
+  "istable": 0,
+  "allow_rename": 0,
+  "track_changes": 0,
+  "field_order": [
+    "conversation",
+    "external_message_id",
+    "message_key",
+    "provider_message_id",
+    "direction",
+    "sender",
+    "message_content",
+    "sent_at",
+    "delivery_status",
+    "error_code",
+    "attachments_json",
+    "edited_content",
+    "edit_version",
+    "edited_at_ms",
+    "reactions_json",
+    "provider_sent_ms",
+    "delivered_at_ms",
+    "read_at_ms",
+    "message_origin",
+    "feedback_json"
+  ],
+  "fields": [
+    {
+      "fieldname": "conversation",
+      "fieldtype": "Link",
+      "label": "Conversation",
+      "options": "HSK Social Conversation",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "external_message_id",
+      "fieldtype": "Data",
+      "label": "External Message Id",
+      "reqd": 1,
+      "read_only": 1,
+      "length": 255
+    },
+    {
+      "fieldname": "message_key",
+      "fieldtype": "Data",
+      "label": "Message Key",
+      "unique": 1,
+      "hidden": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "provider_message_id",
+      "fieldtype": "Data",
+      "label": "Provider Message Id",
+      "read_only": 1,
+      "length": 255
+    },
+    {
+      "fieldname": "direction",
+      "fieldtype": "Select",
+      "label": "Direction",
+      "options": "Inbound\nOutbound",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "sender",
+      "fieldtype": "Data",
+      "label": "Sender"
+    },
+    {
+      "fieldname": "message_content",
+      "fieldtype": "Long Text",
+      "label": "Message Content",
+      "reqd": 1
+    },
+    {
+      "fieldname": "sent_at",
+      "fieldtype": "Datetime",
+      "label": "Sent At",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "delivery_status",
+      "fieldtype": "Select",
+      "label": "Delivery Status",
+      "options": "Pending\nReceived\nSent\nFailed\nDelivered\nRead",
+      "reqd": 1,
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "error_code",
+      "fieldtype": "Data",
+      "label": "Error Code"
+    },
+    {
+      "fieldname": "attachments_json",
+      "fieldtype": "Long Text",
+      "label": "Attachments Json",
+      "read_only": 1
+    },
+    {
+      "fieldname": "edited_content",
+      "fieldtype": "Long Text",
+      "label": "Edited Content",
+      "read_only": 1
+    },
+    {
+      "fieldname": "edit_version",
+      "fieldtype": "Int",
+      "label": "Edit Version",
+      "read_only": 1
+    },
+    {
+      "fieldname": "edited_at_ms",
+      "fieldtype": "Data",
+      "label": "Edited At Ms",
+      "read_only": 1
+    },
+    {
+      "fieldname": "reactions_json",
+      "fieldtype": "Long Text",
+      "label": "Reactions Json",
+      "read_only": 1
+    },
+    {
+      "fieldname": "provider_sent_ms",
+      "fieldtype": "Data",
+      "label": "Provider Sent Ms",
+      "read_only": 1
+    },
+    {
+      "fieldname": "delivered_at_ms",
+      "fieldtype": "Data",
+      "label": "Delivered At Ms",
+      "read_only": 1
+    },
+    {
+      "fieldname": "read_at_ms",
+      "fieldtype": "Data",
+      "label": "Read At Ms",
+      "read_only": 1
+    },
+    {
+      "fieldname": "message_origin",
+      "fieldtype": "Data",
+      "label": "Message Origin",
+      "read_only": 1
+    },
+    {
+      "fieldname": "feedback_json",
+      "fieldtype": "Long Text",
+      "label": "Response Feedback",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "report": 1
+    },
+    {
+      "role": "Sales Manager",
+      "read": 1,
+      "write": 1,
+      "report": 1
+    },
+    {
+      "role": "Sales User",
+      "read": 1,
+      "write": 1,
+      "report": 1
+    },
+    {
+      "role": "CSKH Hasaki",
+      "read": 1,
+      "write": 1,
+      "report": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}
